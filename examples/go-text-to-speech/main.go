@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 	"runtime"
 
-	relic "github.com/ju4n97/relic/sdk-go"
+	runtd "github.com/ju4n97/runtd/sdk-go"
 )
 
 func main() {
-	client, err := relic.NewClient("localhost:50051")
+	client, err := runtd.NewClient("localhost:50051")
 	if err != nil {
 		panic(err)
 	}
@@ -21,8 +21,8 @@ func main() {
 	text := "Soy un asistente virtual diseñado para ayudar al usuario de manera eficiente."
 
 	audioData, err := client.SynthesizeSpeech(context.Background(), text,
-		relic.WithProvider("piper"),
-		relic.WithModelID("piper-es-ar-daniela-high"),
+		runtd.WithProvider("piper"),
+		runtd.WithModelID("piper-es-ar-daniela-high"),
 	)
 	if err != nil {
 		log.Fatal(err)

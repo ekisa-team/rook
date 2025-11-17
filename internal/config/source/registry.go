@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ju4n97/relic/internal/config"
+	"github.com/ju4n97/runtd/internal/config"
 )
 
 // Downloader downloads a model to local cache.

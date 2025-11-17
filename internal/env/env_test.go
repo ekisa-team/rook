@@ -3,8 +3,8 @@ package env_test
 import (
 	"testing"
 
-	"github.com/ju4n97/relic/internal/env"
-	"github.com/ju4n97/relic/internal/envvar"
+	"github.com/ju4n97/runtd/internal/env"
+	"github.com/ju4n97/runtd/internal/envvar"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -102,18 +102,18 @@ func TestFromString(t *testing.T) {
 }
 
 func TestFromEnv(t *testing.T) {
-	t.Run("returns development when RELIC_ENV is not set", func(t *testing.T) {
-		t.Setenv(envvar.RelicEnv, "")
+	t.Run("returns development when RUNTD_ENV is not set", func(t *testing.T) {
+		t.Setenv(envvar.RuntdEnv, "")
 		assert.Equal(t, env.EnvDevelopment, env.FromEnv())
 	})
 
-	t.Run("returns correct environment when RELIC_ENV is set", func(t *testing.T) {
-		t.Setenv(envvar.RelicEnv, "production")
+	t.Run("returns correct environment when RUNTD_ENV is set", func(t *testing.T) {
+		t.Setenv(envvar.RuntdEnv, "production")
 		assert.Equal(t, env.EnvProduction, env.FromEnv())
 	})
 
-	t.Run("falls back to development for invalid RELIC_ENV values", func(t *testing.T) {
-		t.Setenv(envvar.RelicEnv, "invalid")
+	t.Run("falls back to development for invalid RUNTD_ENV values", func(t *testing.T) {
+		t.Setenv(envvar.RuntdEnv, "invalid")
 		assert.Equal(t, env.EnvDevelopment, env.FromEnv())
 	})
 }

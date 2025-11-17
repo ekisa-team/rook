@@ -1,8 +1,8 @@
-module github.com/relic/examples/go-streaming-response
+module github.com/runtd/examples/go-streaming-response
 
 go 1.25.4
 
-require github.com/ju4n97/relic/sdk-go v0.0.0-20251116022054-a59e331016fe
+require github.com/ju4n97/runtd/sdk-go v0.0.0-20251116022054-a59e331016fe
 
 require (
 	golang.org/x/net v0.42.0 // indirect

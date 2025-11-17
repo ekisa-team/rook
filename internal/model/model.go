@@ -3,7 +3,7 @@ package model
 import (
 	"time"
 
-	"github.com/ju4n97/relic/internal/config"
+	"github.com/ju4n97/runtd/internal/config"
 )
 
 // Type is the type of a model.

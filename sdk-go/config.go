@@ -1,4 +1,4 @@
-package relic
+package runtd
 
 import "maps"
 

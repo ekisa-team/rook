@@ -74,8 +74,8 @@ tasks:
   # =============================================================================
 
   dev:
-    desc: Start RELIC in dev mode
-    cmd: go run ./cmd/relic --config relic.yaml --schema jsonschema/relic.v1.schema.json
+    desc: Start RUNTD in dev mode
+    cmd: go run ./cmd/runtd --config runtd.yaml --schema jsonschema/runtd.v1.schema.json
 
   # =============================================================================
   # TESTING

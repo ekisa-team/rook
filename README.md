@@ -1,28 +1,28 @@
 <pre>
-██████╗ ███████╗██╗     ██╗ ██████╗
-██╔══██╗██╔════╝██║     ██║██╔════╝
-██████╔╝█████╗  ██║     ██║██║
-██╔══██╗██╔══╝  ██║     ██║██║
-██║  ██║███████╗███████╗██║╚██████╗
-╚═╝  ╚═╝╚══════╝╚══════╝╚═╝ ╚═════╝
+██████╗ ██╗   ██╗███╗   ██╗████████╗██████╗
+██╔══██╗██║   ██║████╗  ██║╚══██╔══╝██╔══██╗
+██████╔╝██║   ██║██╔██╗ ██║   ██║   ██║  ██║
+██╔══██╗██║   ██║██║╚██╗██║   ██║   ██║  ██║
+██║  ██║╚██████╔╝██║ ╚████║   ██║   ██████╔╝
+╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝   ╚═╝   ╚═════╝
 </pre>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/relic/ci.yaml?branch=main&style=flat-square)](https://github.com/ju4n97/relic/actions/workflows/ci.yaml)
-![GitHub Release](https://img.shields.io/github/v/release/ju4n97/relic?style=flat-square&include_prereleases)
-[![Go Report Card](https://goreportcard.com/badge/github.com/ju4n97/relic?style=flat-square)](https://goreportcard.com/report/github.com/ju4n97/relic)
-[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?style=flat-square)](https://pkg.go.dev/github.com/ju4n97/relic/sdk-go)
+[![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/runtd/ci.yaml?branch=main&style=flat-square)](https://github.com/ju4n97/runtd/actions/workflows/ci.yaml)
+![GitHub Release](https://img.shields.io/github/v/release/ju4n97/runtd?style=flat-square&include_prereleases)
+[![Go Report Card](https://goreportcard.com/badge/github.com/ju4n97/runtd?style=flat-square)](https://goreportcard.com/report/github.com/ju4n97/runtd)
+[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?style=flat-square)](https://pkg.go.dev/github.com/ju4n97/runtd/sdk-go)
 
 > [!IMPORTANT]
-> In active development. API design driven by production voice assistant use cases I currently have, but built for general-purpose AI applications.
+> In development. Certain parts may not work yet. The API design is driven by production voice assistant use cases I currently have, but built for general-purpose AI applications.
 
-RELIC is a local AI runtime that lets you run LLMs, speech-to-text, text-to-speech, vision models, and embeddings through a single HTTP/gRPC API. Useful for building voice assistants, chatbots, or any AI-powered application without cloud dependencies.
+`runtd` is a compact AI runtime that unifies local LLMs, speech-to-text, text-to-speech, vision models, and embeddings under a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, and other AI applications that need privacy and zero reliance on cloud services.
 
 ## Quick start
 
 ### CPU
 
 ```bash
-docker run -p 8080:8080 -p 50051:50051 ghcr.io/ju4n97/relic:latest
+docker run -p 8080:8080 -p 50051:50051 ghcr.io/ju4n97/runtd:latest
 ```
 
 ### NVIDIA GPU
@@ -30,17 +30,18 @@ docker run -p 8080:8080 -p 50051:50051 ghcr.io/ju4n97/relic:latest
 Requires [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
 
 ```bash
-docker run -p 8080:8080 -p 50051:50051 --gpus all ghcr.io/ju4n97/relic:cuda
+docker run -p 8080:8080 -p 50051:50051 --gpus all ghcr.io/ju4n97/runtd:cuda
 ```
 
 ## Configuration
 
-RELIC uses a `relic.yaml` file to define which models to download and which services to expose. Models are downloaded automatically from the specified source on the first run.
+runtd uses a `runtd.yaml` file to define which models to download and which services to expose. Models are downloaded automatically from the specified source on the first run.
 
 ```yaml
-# relic.yaml
+# runtd.yaml
 version: "1"
 
+# Models that runtd will fetch and make available locally
 models:
     llama-cpp-qwen2.5-1.5b-instruct:
         type: llm
@@ -68,6 +69,7 @@ models:
                 include: ["es/es_AR/daniela/high/*"]
         tags: [spanish, argentina, high-quality]
 
+# Services exposed by runtd and the models backing each one
 services:
     llm:
         models: [llama-cpp-qwen2.5-1.5b-instruct]
@@ -79,13 +81,13 @@ services:
 
 ### Environment variables
 
-| Variable                   | Description                               |
-| -------------------------- | ----------------------------------------- |
-| `RELIC_ENV`              | Runtime environment (`dev`, `prod`, etc.) |
-| `RELIC_SERVER_HTTP_PORT` | HTTP server port                          |
-| `RELIC_SERVER_GRPC_PORT` | gRPC server port                          |
-| `RELIC_MODELS_PATH`      | Path to models directory                  |
-| `RELIC_CONFIG_PATH`      | Path to config file (`relic.yaml`)      |
+| Variable                 | Description                               |
+| ------------------------ | ----------------------------------------- |
+| `RUNTD_ENV`              | Runtime environment (`dev`, `prod`, etc.) |
+| `RUNTD_SERVER_HTTP_PORT` | HTTP server port                          |
+| `RUNTD_SERVER_GRPC_PORT` | gRPC server port                          |
+| `RUNTD_MODELS_PATH`      | Path to models directory                  |
+| `RUNTD_CONFIG_PATH`      | Path to config file (`runtd.yaml`)        |
 
 ## Examples
 
@@ -132,48 +134,6 @@ Planned backends for future releases:
 - 🟠 Development: active integration with features still under construction.
 - 🔴 Planned: intended for future implementation (PRs welcome).
 
-## Architecture (as of October 2025)
-
-```mermaid
-flowchart TD
-    subgraph CLIENTS[External interfaces / Clients]
-        A1[CLI / SDK / API]
-        A2[External applications]
-        A3[Third-Party agents or services]
-    end
-
-    subgraph RELIC[RELIC]
-        direction TB
-
-        subgraph CONTROL[Control layer]
-            B1[Model registry / State]
-            B2[gRPC and HTTP Server]
-        end
-
-        subgraph BACKENDS[Inference backends]
-            C1[LLM: Qwen, Mistral, etc.]
-            C2[NLU: Rasa, spaCy etc.]
-            C3[STT: Whisper, Vosk, etc.]
-            C4[TTS: Kokoro, Piper, etc.]
-            C5[Embeddings]
-            C6[Vision]
-        end
-
-        subgraph STORAGE[Storage and configuration]
-            E1[Model cache]
-            E2[Metadata / Config]
-        end
-    end
-
-    A1 -->|Inference / Management| B2
-    A2 -->|Streaming / Batch| B2
-    A3 -->|Local control| B2
-    B2 --> B1
-    B2 --> BACKENDS
-    BACKENDS --> B2
-    B1 --> STORAGE
-```
-
 ## Development
 
 ### Requirements
@@ -185,8 +145,8 @@ flowchart TD
 - [protoc](https://github.com/protocolbuffers/protobuf)
 
 ```bash
-git clone --recursive https://github.com/ju4n97/relic.git
-cd relic
+git clone --recursive https://github.com/ju4n97/runtd.git
+cd runtd
 
 task install
 # Build backends (this may take several minutes the first time)

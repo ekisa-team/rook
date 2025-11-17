@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 	"runtime"
 
-	relic "github.com/ju4n97/relic/sdk-go"
+	runtd "github.com/ju4n97/runtd/sdk-go"
 )
 
 func main() {
-	client, err := relic.NewClient("localhost:50051")
+	client, err := runtd.NewClient("localhost:50051")
 	if err != nil {
 		panic(err)
 	}
@@ -27,9 +27,9 @@ func main() {
 	}
 
 	transcript, err := client.TranscribeAudio(context.Background(), audioData,
-		relic.WithProvider("whisper.cpp"),
-		relic.WithModelID("whisper-cpp-tiny"),
-		relic.WithParameter("language", "en"),
+		runtd.WithProvider("whisper.cpp"),
+		runtd.WithModelID("whisper-cpp-tiny"),
+		runtd.WithParameter("language", "en"),
 	)
 	if err != nil {
 		log.Fatal(err)

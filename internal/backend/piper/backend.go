@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ju4n97/relic/internal/backend"
+	"github.com/ju4n97/runtd/internal/backend"
 )
 
 const (
