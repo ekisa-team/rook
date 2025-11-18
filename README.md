@@ -23,7 +23,11 @@
 ### CPU
 
 ```bash
-docker run -p 8080:8080 -p 50051:50051 ghcr.io/ju4n97/rund:latest
+docker run -d \
+  -p 8080:8080 \    # HTTP API
+  -p 50051:50051 \  # gRPC API
+  --name rund \
+  ghcr.io/ju4n97/rund:latest
 ```
 
 ### NVIDIA GPU
@@ -31,15 +35,33 @@ docker run -p 8080:8080 -p 50051:50051 ghcr.io/ju4n97/rund:latest
 Requires [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
 
 ```bash
-docker run -p 8080:8080 -p 50051:50051 --gpus all ghcr.io/ju4n97/rund:cuda
+docker run -d \
+  -p 8080:8080 \
+  -p 50051:50051 \
+  --gpus all \
+  --name rund \
+  ghcr.io/ju4n97/rund:cuda
 ```
 
-With volume mounts for models and configuration:
+### Verify installation
+
+Check that rund is running:
 
 ```bash
-docker run -p 8080:8080 -p 50051:50051 \
+curl http://localhost:8080/health
+```
+
+### Custom models & configuration
+
+To use your own models or customize configuration, mount local directories:
+
+```bash
+docker run -d \
+  -p 8080:8080 \
+  -p 50051:50051 \
   -v $(pwd)/models:/home/rund/models \
   -v $(pwd)/config:/home/rund/config \
+  --name rund \
   ghcr.io/ju4n97/rund:latest
 ```
 
