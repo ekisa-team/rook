@@ -1,0 +1,70 @@
+# Git and version control
+.git
+.gitignore
+.gitmodules
+
+# Build artifacts
+# bin/
+*.exe
+*.dll
+*.so
+*.dylib
+runtd
+
+# Dependencies (will be downloaded in container)
+vendor/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Documentation and non-essential files
+*.md
+!README.md
+docs/
+CONTRIBUTING.md
+
+# Examples (not needed in production image)
+examples/
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.circleci/
+
+# Testing
+*_test.go
+testdata/
+coverage.txt
+*.test
+
+# Local development
+.env
+.env.local
+*.log
+logs/
+tmp/
+temp/
+
+# Docker
+docker-compose.yml
+docker-compose.*.yml
+# Dockerfile*
+.dockerignore
+
+# Models directory (downloaded at runtime)
+models/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Task runner
+.task/
+
+# Backend source
+backends/
+scripts/

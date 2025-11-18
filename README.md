@@ -15,7 +15,7 @@
 > [!IMPORTANT]
 > In development. Certain parts may not work yet. The API design is driven by production voice assistant use cases I currently have, but built for general-purpose AI applications.
 
-`runtd` is a compact AI runtime that unifies local LLMs, speech-to-text, text-to-speech, vision models, and embeddings under a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, and other AI applications that need privacy and zero reliance on cloud services.
+`runtd` is a compact AI runtime that unifies local LLMs, speech-to-text, text-to-speech, vision models, and embeddings under a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, and other AI applications that need a simplified abstraction over local AI models.
 
 ## Quick start
 
@@ -31,6 +31,15 @@ Requires [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-nat
 
 ```bash
 docker run -p 8080:8080 -p 50051:50051 --gpus all ghcr.io/ju4n97/runtd:cuda
+```
+
+With volume mounts for models and configuration:
+
+```bash
+docker run -p 8080:8080 -p 50051:50051 \
+  -v $(pwd)/models:/home/runtd/models \
+  -v $(pwd)/config:/home/runtd/config \
+  ghcr.io/ju4n97/runtd:latest
 ```
 
 ## Configuration
@@ -106,11 +115,11 @@ Working demos can be found in the [examples](examples) directory.
 
 ### 🟡 Experimental
 
-| Type    | Backend                                                 | Source                               | Acceleration    | License | Notes                                     |
-| ------- | ------------------------------------------------------- | ------------------------------------ | --------------- | ------- | ----------------------------------------- |
-| **LLM** | [llama.cpp](https://github.com/ggml-org/llama.cpp)      | [`backend/llama`](backend/llama)     | CPU, CUDA 11/12 | MIT     | Qwen, Mistral, Llama, Phi, DeepSeek, etc. |
-| **STT** | [whisper.cpp](https://github.com/ggerganov/whisper.cpp) | [`backend/whisper`](backend/whisper) | CPU, CUDA 12    | MIT     | All Whisper variants (tiny to large-v3)   |
-| **TTS** | [Piper](https://github.com/rhasspy/piper)               | [`backend/piper`](backend/piper)     | CPU             | MIT     | 200+ voices across 50+ languages          |
+| Type    | Backend                                                 | Source                                       | License | Notes                                     |
+| ------- | ------------------------------------------------------- | -------------------------------------------- | ------- | ----------------------------------------- |
+| **LLM** | [llama.cpp](https://github.com/ggml-org/llama.cpp)      | [`backends/llamacpp`](backends/llamacpp)     | MIT     | Qwen, Mistral, Llama, Phi, DeepSeek, etc. |
+| **STT** | [whisper.cpp](https://github.com/ggerganov/whisper.cpp) | [`backends/whispercpp`](backends/whispercpp) | MIT     | All Whisper variants (tiny to large-v3)   |
+| **TTS** | [Piper](https://github.com/rhasspy/piper)               | [`backends/piper`](backends/piper)           | MIT     | 200+ voices across 50+ languages          |
 
 ## Roadmap
 
@@ -134,24 +143,23 @@ Planned backends for future releases:
 - 🟠 Development: active integration with features still under construction.
 - 🔴 Planned: intended for future implementation (PRs welcome).
 
-## Development
+## Local development
 
 ### Requirements
 
 - [Go v1.25+](https://go.dev)
-- [CMake v3.22+](https://cmake.org)
 - [Docker](https://www.docker.com)
 - [Task](https://taskfile.dev)
 - [protoc](https://github.com/protocolbuffers/protobuf)
 
 ```bash
-git clone --recursive https://github.com/ju4n97/runtd.git
+git clone
 cd runtd
 
 task install
-# Build backends (this may take several minutes the first time)
-task build-third-party          # CPU
-# task build-third-party-cuda   # CUDA
+# Install backends (this may take several minutes the first time)
+task install-backends          # CPU
+# task install-backends-cuda   # CUDA
 task help
 ```
 

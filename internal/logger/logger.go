@@ -4,10 +4,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"time"
 
-	"github.com/ju4n97/runtd/internal/env"
-	"github.com/lmittmann/tint"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
 
@@ -91,7 +88,7 @@ func WithCompress(compress bool) Option {
 }
 
 // New returns a new logger based on the environment.
-func New(e env.Env, opts ...Option) Logger {
+func New(opts ...Option) Logger {
 	cfg := DefaultConfig()
 	for _, opt := range opts {
 		opt(&cfg)
@@ -124,21 +121,9 @@ func New(e env.Env, opts ...Option) Logger {
 	}
 
 	var handler slog.Handler
-	switch e {
-	case env.EnvDevelopment:
-		handler = tint.NewHandler(output, &tint.Options{
-			Level:      slog.LevelDebug,
-			TimeFormat: time.Kitchen,
-		})
-	case env.EnvProduction:
-		handler = slog.NewJSONHandler(output, &slog.HandlerOptions{
-			Level: slog.LevelInfo,
-		})
-	default:
-		handler = slog.NewTextHandler(output, &slog.HandlerOptions{
-			Level: slog.LevelInfo,
-		})
-	}
+	handler = slog.NewJSONHandler(output, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	})
 
 	return slog.New(handler)
 }

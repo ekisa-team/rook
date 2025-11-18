@@ -9,7 +9,6 @@ require (
 	github.com/go-chi/cors v1.2.2
 	github.com/go-chi/httplog/v3 v3.3.0
 	github.com/ju4n97/runtd/sdk-go v0.0.0-20251116022054-a59e331016fe
-	github.com/lmittmann/tint v1.1.2
 	github.com/santhosh-tekuri/jsonschema/v5 v5.3.1
 	github.com/stretchr/testify v1.11.1
 	go.yaml.in/yaml/v3 v3.0.4

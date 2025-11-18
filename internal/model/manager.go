@@ -103,7 +103,7 @@ func (m *Manager) LoadModelsFromConfig(ctx context.Context, cfg *config.Config) 
 
 // resolveModelsPath returns the path to the models directory.
 // Precedence:
-// 1. RUNTD_MODELS_PATH environment variable.
+// 1. RELIC_MODELS_PATH environment variable.
 // 2. ModelsDir field in the config.
 // 3. Default models path.
 func resolveModelsPath(cfg *config.Config) string {

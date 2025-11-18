@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 echo "[+] Pruning cache..."
 go clean -cache -modcache -testcache
-bun pm cache rm
 echo "[+] Cache pruned successfully."

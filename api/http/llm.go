@@ -10,8 +10,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/sse"
 
+	"github.com/ju4n97/runtd/backends/llama"
 	"github.com/ju4n97/runtd/internal/backend"
-	"github.com/ju4n97/runtd/internal/backend/llama"
 	"github.com/ju4n97/runtd/internal/model"
 	"github.com/ju4n97/runtd/internal/service"
 )
