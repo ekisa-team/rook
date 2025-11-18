@@ -15,7 +15,7 @@
 > [!IMPORTANT]
 > In development. Certain parts may not work yet. The API design is driven by production voice assistant use cases I currently have, but built for general-purpose AI applications.
 
-`rund` is a compact AI runtime that unifies local LLMs, speech-to-text, text-to-speech, vision models, and embeddings under a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, and other AI applications that need a simplified abstraction over local AI models.
+`rund` is a small, straightforward runtime that serves local LLMs, speech, and vision models through a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, CLI tools, background services, and other AI applications that need a simplified abstraction layer over local models.
 
 ## Quick start
 

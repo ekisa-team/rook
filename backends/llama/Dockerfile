@@ -1,21 +1,16 @@
 # syntax=docker/dockerfile:1
-
 ARG BUILD_TYPE=cpu
 ARG LLAMA_VERSION=b7087
 ARG UBUNTU_VERSION=24.04
 ARG CUDA_VERSION=13.0.2
 
-# ============================================================================
-# Base images
-# ============================================================================
 FROM ubuntu:${UBUNTU_VERSION} AS base-cpu
 FROM nvidia/cuda:${CUDA_VERSION}-devel-ubuntu${UBUNTU_VERSION} AS base-cuda
 
 # ============================================================================
-# Build stage: Download and compile llama.cpp
+# Stage 1: Download and compile llama.cpp
 # ============================================================================
 FROM base-${BUILD_TYPE} AS builder
-
 ARG BUILD_TYPE
 ARG LLAMA_VERSION
 
@@ -41,7 +36,7 @@ RUN cmake -B build \
     cmake --build build --target llama-server -j$(nproc)
 
 # ============================================================================
-# Export stage: Collect binary and shared libraries
+# Stage 2: Collect binary and shared libraries
 # ============================================================================
 FROM scratch AS export
 

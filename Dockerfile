@@ -1,5 +1,4 @@
 # syntax=docker/dockerfile:1
-
 ARG BUILD_TYPE=cpu
 ARG UBUNTU_VERSION=24.04
 ARG GO_VERSION=1.25
@@ -8,7 +7,6 @@ ARG GO_VERSION=1.25
 # Stage 1: Build Go application
 # ============================================================================
 FROM golang:${GO_VERSION}-alpine AS go-builder
-
 ARG BUILD_TYPE
 
 WORKDIR /build
@@ -24,7 +22,6 @@ RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o rund ./cmd/rund
 # Stage 2: Runtime image
 # ============================================================================
 FROM ubuntu:${UBUNTU_VERSION}
-
 ARG BUILD_TYPE
 
 LABEL org.opencontainers.image.title="rund"
@@ -45,15 +42,14 @@ RUN if [ "$BUILD_TYPE" = "cuda" ]; then \
     rm -rf /var/lib/apt/lists/*; \
     fi
 
-RUN useradd -m -u 1000 -s /bin/bash rund
+RUN useradd -m -s /bin/bash rund
 
 COPY --from=go-builder /build/rund /usr/local/bin/rund
 
 # copy pre-built backend binaries (built outside Docker with install-backends.sh)
-COPY bin/ /opt/rund/backends/
+COPY .rund/backends/ /opt/rund/backends/
 
 COPY jsonschema/rund.v1.schema.json /opt/rund/jsonschema/rund.v1.schema.json
-
 
 RUN mkdir -p /home/rund/models /home/rund/config && \
     chown -R rund:rund /home/rund /opt/rund

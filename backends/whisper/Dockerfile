@@ -1,40 +1,43 @@
 # syntax=docker/dockerfile:1
-
 ARG BUILD_TYPE=cpu
+ARG WHISPER_VERSION=v1.8.2
+ARG UBUNTU_VERSION=24.04
+ARG CUDA_VERSION=13.0.2
 
-FROM nvidia/cuda:12.0-devel-ubuntu22.04 AS builder-cuda
-FROM ubuntu:22.04 AS builder-cpu
+FROM ubuntu:${UBUNTU_VERSION} AS base-cpu
+FROM nvidia/cuda:${CUDA_VERSION}-devel-ubuntu${UBUNTU_VERSION} AS base-cuda
 
-FROM builder-${BUILD_TYPE} AS builder
-ARG BUILD_TYPE=cpu
-ARG WHISPER_VERSION=v1.7.3
+# ============================================================================
+# Stage 1: Download and compile whisper.cpp
+# ============================================================================
+FROM base-${BUILD_TYPE} AS builder
+ARG BUILD_TYPE
+ARG WHISPER_VERSION
 
-RUN apt-get update && apt-get install -y \
-    git cmake build-essential curl && \
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    cmake \
+    build-essential \
+    curl \
+    ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
-RUN curl -L https://github.com/ggml-org/whisper.cpp/archive/refs/tags/${WHISPER_VERSION}.tar.gz | tar xz
 
-WORKDIR /build/whisper.cpp-${WHISPER_VERSION#v}
+RUN curl -fsSL "https://github.com/ggerganov/whisper.cpp/archive/refs/tags/${WHISPER_VERSION}.tar.gz" | \
+    tar xz --strip-components=1
 
-RUN if [ "$BUILD_TYPE" = "cuda" ]; then \
-    cmake -B build -DWHISPER_CUDA=ON -DCMAKE_BUILD_TYPE=Release; \
-    else \
-    cmake -B build -DWHISPER_CUDA=OFF -DCMAKE_BUILD_TYPE=Release; \
-    fi
+RUN cmake -B build \
+    -DGGML_CUDA=$([ "$BUILD_TYPE" = "cuda" ] && echo "ON" || echo "OFF") \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DBUILD_SHARED_LIBS=OFF && \
+    cmake --build build --target whisper-server -j$(nproc)
 
-RUN cmake --build build --target whisper-server -j$(nproc)
+# ============================================================================
+# Stage 2: Collect binary and shared libraries
+# ============================================================================
+FROM scratch AS export
 
-FROM ubuntu:22.04
-ARG BUILD_TYPE=cpu
+COPY --from=builder /build/build/bin/whisper-server /whisper-server
 
-COPY --from=builder /build/whisper.cpp-*/build/bin/whisper-server /whisper-server
-
-RUN if [ "$BUILD_TYPE" = "cuda" ]; then \
-    apt-get update && \
-    apt-get install -y --no-install-recommends cuda-cudart-12-0 && \
-    rm -rf /var/lib/apt/lists/*; \
-    fi
-
-ENTRYPOINT ["/whisper-server"]
+CMD ["/bin/true"]
