@@ -8,8 +8,8 @@
 </pre>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/rund/ci.yaml?style=plastic)](https://github.com/ju4n97/rund/actions/workflows/ci.yaml)
-![Release](https://img.shields.io/github/actions/workflow/status/ju4n97/rund/release.yaml?label=release&style=plastic)
-![Version](https://img.shields.io/github/v/release/ju4n97/rund?include_prereleases&style=plastic)
+[![Release](https://img.shields.io/github/actions/workflow/status/ju4n97/rund/release.yaml?label=release&style=plastic)](https://github.com/ju4n97/rund/actions/workflows/release.yaml)
+[![Version](https://img.shields.io/github/v/release/ju4n97/rund?include_prereleases&style=plastic)](https://github.com/ju4n97/rund/releases)
 [![Go Report Card](https://goreportcard.com/badge/github.com/ju4n97/rund?style=plastic)](https://goreportcard.com/report/github.com/ju4n97/rund)
 [![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?style=plastic)](https://pkg.go.dev/github.com/ju4n97/rund/rund-go)
 
@@ -23,11 +23,7 @@
 ### CPU
 
 ```bash
-docker run -d \
-  -p 8080:8080 \    # HTTP API
-  -p 50051:50051 \  # gRPC API
-  --name rund \
-  ghcr.io/ju4n97/rund:latest
+docker run -d -p 8080:8080 -p 50051:50051 --name rund ghcr.io/ju4n97/rund:latest-cpu
 ```
 
 ### NVIDIA GPU
@@ -35,17 +31,10 @@ docker run -d \
 Requires [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
 
 ```bash
-docker run -d \
-  -p 8080:8080 \
-  -p 50051:50051 \
-  --gpus all \
-  --name rund \
-  ghcr.io/ju4n97/rund:cuda
+docker run -d -p 8080:8080 -p 50051:50051 --gpus all --name rund ghcr.io/ju4n97/rund:latest-cuda
 ```
 
 ### Verify installation
-
-Check that rund is running:
 
 ```bash
 curl http://localhost:8080/health
@@ -115,7 +104,6 @@ services:
 
 | Variable                 | Description                               |
 | ------------------------ | ----------------------------------------- |
-| `RUND_ENV`              | Runtime environment (`dev`, `prod`, etc.) |
 | `RUND_SERVER_HTTP_PORT` | HTTP server port                          |
 | `RUND_SERVER_GRPC_PORT` | gRPC server port                          |
 | `RUND_MODELS_PATH`      | Path to models directory                  |
