@@ -7,10 +7,11 @@
 ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝╚═════╝
 </pre>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/rund/ci.yaml?branch=main&style=flat-square)](https://github.com/ju4n97/rund/actions/workflows/ci.yaml)
-![GitHub Release](https://img.shields.io/github/v/release/ju4n97/rund?style=flat-square&include_prereleases)
-[![Go Report Card](https://goreportcard.com/badge/github.com/ju4n97/rund?style=flat-square)](https://goreportcard.com/report/github.com/ju4n97/rund)
-[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?style=flat-square)](https://pkg.go.dev/github.com/ju4n97/rund/rund-go)
+[![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/rund/ci.yaml?style=plastic)](https://github.com/ju4n97/rund/actions/workflows/ci.yaml)
+![Release](https://img.shields.io/github/actions/workflow/status/ju4n97/rund/release.yaml?label=release&style=plastic)
+![Version](https://img.shields.io/github/v/release/ju4n97/rund?include_prereleases&style=plastic)
+[![Go Report Card](https://goreportcard.com/badge/github.com/ju4n97/rund?style=plastic)](https://goreportcard.com/report/github.com/ju4n97/rund)
+[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?style=plastic)](https://pkg.go.dev/github.com/ju4n97/rund/rund-go)
 
 > [!IMPORTANT]
 > In development. Certain parts may not work yet. The API design is driven by production voice assistant use cases I currently have, but built for general-purpose AI applications.
