@@ -27,21 +27,6 @@ ARG BUILD_TYPE
 LABEL org.opencontainers.image.title="rund"
 LABEL org.opencontainers.image.description="Unified runtime for AI models (${BUILD_TYPE})"
 
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-    ca-certificates \
-    libcurl4 && \
-    rm -rf /var/lib/apt/lists/*
-
-# install CUDA runtime libraries for CUDA builds
-RUN if [ "$BUILD_TYPE" = "cuda" ]; then \
-    apt-get update && \
-    apt-get install -y --no-install-recommends \
-    cuda-cudart-13-0 \
-    libcublas-13-0 && \
-    rm -rf /var/lib/apt/lists/*; \
-    fi
-
 RUN useradd -m -s /bin/bash rund
 
 COPY --from=go-builder /build/rund /usr/local/bin/rund
