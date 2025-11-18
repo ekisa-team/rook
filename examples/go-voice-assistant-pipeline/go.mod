@@ -2,7 +2,7 @@ module github.com/rund/examples/go-voice-assistant-pipeline
 
 go 1.25.4
 
-require github.com/ju4n97/rund/rund-go v0.0.0-00010101000000-000000000000
+require github.com/ju4n97/rund/rund-go v0.0.0-20251118062351-776d8a074e9c
 
 require (
 	golang.org/x/net v0.46.1-0.20251013234738-63d1a5100f82 // indirect
@@ -12,5 +12,3 @@ require (
 	google.golang.org/grpc v1.77.0 // indirect
 	google.golang.org/protobuf v1.36.10 // indirect
 )
-
-replace github.com/ju4n97/rund/rund-go => ../../rund-go

@@ -10,7 +10,7 @@ import (
 	rundgrpc "github.com/ju4n97/rund/api/grpc"
 	"github.com/ju4n97/rund/internal/backend"
 	"github.com/ju4n97/rund/internal/model"
-	inferencev1 "github.com/ju4n97/rund/rund-go/pb/inference/v1"
+	inferencev1 "github.com/ju4n97/rund/internal/pb/inference/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )

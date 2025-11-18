@@ -134,6 +134,13 @@ tasks:
           --go_out=rund-go/pb \
           --go-grpc_out=rund-go/pb \
           $(find proto -name '*.proto')
+      - |
+        mkdir -p internal/pb
+        protoc \
+          -I proto \
+          --go_out=internal/pb \
+          --go-grpc_out=internal/pb \
+          $(find proto -name '*.proto')
       - go mod tidy
 
   # =============================================================================
