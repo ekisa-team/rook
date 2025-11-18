@@ -67,8 +67,9 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository_owner }}/rund
           tags: |
-            type=ref,event=tag,suffix=-${{ matrix.build_type }}
-            type=raw,value=latest-${{ matrix.build_type }},enable={{is_default_branch}}
+            type=semver,pattern={{version}},suffix=-${{ matrix.build_type }}
+            type=semver,pattern={{major}}.{{minor}},suffix=-${{ matrix.build_type }}
+            type=raw,value=latest-${{ matrix.build_type }},enable=${{ !contains(github.ref_name, '-') }}
           flavor: |
             latest=false
 
@@ -99,7 +100,7 @@ jobs:
         id: release_notes
         run: |
           cat << 'EOF' > release_notes.md
-          ## Docker Images
+          ## Docker images
 
           Pull the images:
           ```bash
