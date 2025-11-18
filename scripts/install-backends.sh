@@ -18,13 +18,13 @@ echo "[+] Building llama ($BUILD_TYPE)..."
 docker build \
     --build-arg BUILD_TYPE="$BUILD_TYPE" \
     -f "$ROOT/backends/llama/Dockerfile" \
-    -t "runtd-backend:llama-$BUILD_TYPE" \
+    -t "rund-backend:llama-$BUILD_TYPE" \
     "$ROOT"
 
-docker create --name "runtd-extract-llama-$$" "runtd-backend:llama-$BUILD_TYPE"
+docker create --name "rund-extract-llama-$$" "rund-backend:llama-$BUILD_TYPE"
 mkdir -p "$BIN_DIR/llama-$BUILD_TYPE"
-docker cp "runtd-extract-llama-$$:/." "$BIN_DIR/llama-$BUILD_TYPE/"
-docker rm "runtd-extract-llama-$$"
+docker cp "rund-extract-llama-$$:/." "$BIN_DIR/llama-$BUILD_TYPE/"
+docker rm "rund-extract-llama-$$"
 
 echo "[✓] llama installed to backends/llama-$BUILD_TYPE/"
 echo ""

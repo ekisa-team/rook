@@ -1,4 +1,4 @@
-package runtd
+package rund
 
 import "maps"
 

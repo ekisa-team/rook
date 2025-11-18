@@ -9,7 +9,7 @@
 *.dll
 *.so
 *.dylib
-runtd
+rund
 
 # Dependencies (will be downloaded in container)
 vendor/

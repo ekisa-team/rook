@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ju4n97/runtd/internal/config"
+	"github.com/ju4n97/rund/internal/config"
 )
 
 const (

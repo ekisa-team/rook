@@ -2,18 +2,31 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
+	"path"
 	"syscall"
 
-	"github.com/ju4n97/runtd/internal/backend"
-	"github.com/ju4n97/runtd/internal/config"
-	"github.com/ju4n97/runtd/internal/logger"
-	"github.com/ju4n97/runtd/internal/model"
+	"github.com/ju4n97/rund/internal/backend"
+	"github.com/ju4n97/rund/internal/config"
+	"github.com/ju4n97/rund/internal/logger"
+	"github.com/ju4n97/rund/internal/model"
 	"golang.org/x/sync/errgroup"
 )
+
+// CLIConfig holds the CLI configuration.
+type CLIConfig struct {
+	HTTPPort   int
+	GRPCPort   int
+	ConfigPath string
+	SchemaPath string
+	LlamaBin   string
+	WhisperBin string
+	PiperBin   string
+}
 
 // run starts the application with the given configuration.
 func run(ctx context.Context, cfg *CLIConfig) error {
@@ -74,12 +87,21 @@ func run(ctx context.Context, cfg *CLIConfig) error {
 }
 
 func main() {
-	cfg := parseFlags()
+	cfg := &CLIConfig{}
+
+	flag.IntVar(&cfg.HTTPPort, "http-port", config.DefaultHTTPPort(), "HTTP port to listen on")
+	flag.IntVar(&cfg.GRPCPort, "grpc-port", config.DefaultGRPCPort(), "gRPC port to listen on")
+	flag.StringVar(&cfg.ConfigPath, "config", path.Join(config.DefaultConfigPath(), "rund.yaml"), "Path to config file")
+	flag.StringVar(&cfg.SchemaPath, "schema", path.Join(config.DefaultConfigPath(), "rund.v1.schema.json"), "Path to schema file")
+	flag.StringVar(&cfg.LlamaBin, "llama-bin", "./bin/llama-cpu/llama-server", "Path to llama binary")
+	flag.StringVar(&cfg.WhisperBin, "whisper-bin", "./bin/whisper-cpu/whisper-server", "Path to whisper binary")
+	flag.StringVar(&cfg.PiperBin, "piper-bin", "./bin/piper-cpu/piper", "Path to piper binary")
+	flag.Parse()
 
 	slog.SetDefault(
 		logger.New(
 			logger.WithLogToFile(true),
-			logger.WithLogFile("logs/runtd.log"),
+			logger.WithLogFile("logs/rund.log"),
 		),
 	)
 

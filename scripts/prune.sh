@@ -4,7 +4,7 @@ set -euo pipefail
 echo "[+] Pruning workspace with artifacts and ignore list..."
 
 # Directories to ignore (relative to repo root)
-IGNORE_DIRS=(runtd)
+IGNORE_DIRS=(rund)
 
 # Remove Go workspace files
 rm -f go.work go.work.sum

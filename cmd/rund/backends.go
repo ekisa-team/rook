@@ -3,10 +3,10 @@ package main
 import (
 	"fmt"
 
-	"github.com/ju4n97/runtd/backends/llama"
-	"github.com/ju4n97/runtd/backends/piper"
-	"github.com/ju4n97/runtd/backends/whisper"
-	"github.com/ju4n97/runtd/internal/backend"
+	"github.com/ju4n97/rund/backends/llama"
+	"github.com/ju4n97/rund/backends/piper"
+	"github.com/ju4n97/rund/backends/whisper"
+	"github.com/ju4n97/rund/internal/backend"
 )
 
 // registerBackends registers all backends with the backend registry.

@@ -18,7 +18,7 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o runtd ./cmd/runtd
+RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o rund ./cmd/rund
 
 # ============================================================================
 # Stage 2: Runtime image
@@ -27,7 +27,7 @@ FROM ubuntu:${UBUNTU_VERSION}
 
 ARG BUILD_TYPE
 
-LABEL org.opencontainers.image.title="runtd"
+LABEL org.opencontainers.image.title="rund"
 LABEL org.opencontainers.image.description="Unified runtime for AI models (${BUILD_TYPE})"
 
 RUN apt-get update && \
@@ -45,28 +45,28 @@ RUN if [ "$BUILD_TYPE" = "cuda" ]; then \
     rm -rf /var/lib/apt/lists/*; \
     fi
 
-RUN useradd -m -u 1000 -s /bin/bash runtd
+RUN useradd -m -u 1000 -s /bin/bash rund
 
-COPY --from=go-builder /build/runtd /usr/local/bin/runtd
+COPY --from=go-builder /build/rund /usr/local/bin/rund
 
 # copy pre-built backend binaries (built outside Docker with install-backends.sh)
-COPY bin/ /opt/runtd/backends/
+COPY bin/ /opt/rund/backends/
 
-COPY jsonschema/runtd.v1.schema.json /opt/runtd/jsonschema/runtd.v1.schema.json
+COPY jsonschema/rund.v1.schema.json /opt/rund/jsonschema/rund.v1.schema.json
 
 
-RUN mkdir -p /home/runtd/models /home/runtd/config && \
-    chown -R runtd:runtd /home/runtd /opt/runtd
+RUN mkdir -p /home/rund/models /home/rund/config && \
+    chown -R rund:rund /home/rund /opt/rund
 
-USER runtd
-WORKDIR /home/runtd
+USER rund
+WORKDIR /home/rund
 
 EXPOSE 8080 50051
 
 ENTRYPOINT ["/bin/sh", "-c"]
-CMD ["runtd \
-    --config /home/runtd/config/runtd.yaml \
-    --schema /opt/runtd/jsonschema/runtd.v1.schema.json \
-    --llama-bin /opt/runtd/backends/llama-${BUILD_TYPE}/llama-server \
-    --whisper-bin /opt/runtd/backends/whisper-${BUILD_TYPE}/whisper-server \
-    --piper-bin /opt/runtd/backends/piper-cpu/piper"]
+CMD ["rund \
+    --config /home/rund/config/rund.yaml \
+    --schema /opt/rund/jsonschema/rund.v1.schema.json \
+    --llama-bin /opt/rund/backends/llama-${BUILD_TYPE}/llama-server \
+    --whisper-bin /opt/rund/backends/whisper-${BUILD_TYPE}/whisper-server \
+    --piper-bin /opt/rund/backends/piper-cpu/piper"]

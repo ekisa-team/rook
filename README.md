@@ -1,28 +1,28 @@
 <pre>
-██████╗ ██╗   ██╗███╗   ██╗████████╗██████╗
-██╔══██╗██║   ██║████╗  ██║╚══██╔══╝██╔══██╗
-██████╔╝██║   ██║██╔██╗ ██║   ██║   ██║  ██║
-██╔══██╗██║   ██║██║╚██╗██║   ██║   ██║  ██║
-██║  ██║╚██████╔╝██║ ╚████║   ██║   ██████╔╝
-╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝   ╚═╝   ╚═════╝
+██████╗ ██╗   ██╗███╗   ██╗██████╗
+██╔══██╗██║   ██║████╗  ██║██╔══██╗
+██████╔╝██║   ██║██╔██╗ ██║██║  ██║
+██╔══██╗██║   ██║██║╚██╗██║██║  ██║
+██║  ██║╚██████╔╝██║ ╚████║██████╔╝
+╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝╚═════╝
 </pre>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/runtd/ci.yaml?branch=main&style=flat-square)](https://github.com/ju4n97/runtd/actions/workflows/ci.yaml)
-![GitHub Release](https://img.shields.io/github/v/release/ju4n97/runtd?style=flat-square&include_prereleases)
-[![Go Report Card](https://goreportcard.com/badge/github.com/ju4n97/runtd?style=flat-square)](https://goreportcard.com/report/github.com/ju4n97/runtd)
-[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?style=flat-square)](https://pkg.go.dev/github.com/ju4n97/runtd/sdk-go)
+[![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/rund/ci.yaml?branch=main&style=flat-square)](https://github.com/ju4n97/rund/actions/workflows/ci.yaml)
+![GitHub Release](https://img.shields.io/github/v/release/ju4n97/rund?style=flat-square&include_prereleases)
+[![Go Report Card](https://goreportcard.com/badge/github.com/ju4n97/rund?style=flat-square)](https://goreportcard.com/report/github.com/ju4n97/rund)
+[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?style=flat-square)](https://pkg.go.dev/github.com/ju4n97/rund/rund-go)
 
 > [!IMPORTANT]
 > In development. Certain parts may not work yet. The API design is driven by production voice assistant use cases I currently have, but built for general-purpose AI applications.
 
-`runtd` is a compact AI runtime that unifies local LLMs, speech-to-text, text-to-speech, vision models, and embeddings under a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, and other AI applications that need a simplified abstraction over local AI models.
+`rund` is a compact AI runtime that unifies local LLMs, speech-to-text, text-to-speech, vision models, and embeddings under a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, and other AI applications that need a simplified abstraction over local AI models.
 
 ## Quick start
 
 ### CPU
 
 ```bash
-docker run -p 8080:8080 -p 50051:50051 ghcr.io/ju4n97/runtd:latest
+docker run -p 8080:8080 -p 50051:50051 ghcr.io/ju4n97/rund:latest
 ```
 
 ### NVIDIA GPU
@@ -30,27 +30,27 @@ docker run -p 8080:8080 -p 50051:50051 ghcr.io/ju4n97/runtd:latest
 Requires [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
 
 ```bash
-docker run -p 8080:8080 -p 50051:50051 --gpus all ghcr.io/ju4n97/runtd:cuda
+docker run -p 8080:8080 -p 50051:50051 --gpus all ghcr.io/ju4n97/rund:cuda
 ```
 
 With volume mounts for models and configuration:
 
 ```bash
 docker run -p 8080:8080 -p 50051:50051 \
-  -v $(pwd)/models:/home/runtd/models \
-  -v $(pwd)/config:/home/runtd/config \
-  ghcr.io/ju4n97/runtd:latest
+  -v $(pwd)/models:/home/rund/models \
+  -v $(pwd)/config:/home/rund/config \
+  ghcr.io/ju4n97/rund:latest
 ```
 
 ## Configuration
 
-runtd uses a `runtd.yaml` file to define which models to download and which services to expose. Models are downloaded automatically from the specified source on the first run.
+rund uses a `rund.yaml` file to define which models to download and which services to expose. Models are downloaded automatically from the specified source on the first run.
 
 ```yaml
-# runtd.yaml
+# rund.yaml
 version: "1"
 
-# Models that runtd will fetch and make available locally
+# Models that rund will fetch and make available locally
 models:
     llama-cpp-qwen2.5-1.5b-instruct:
         type: llm
@@ -78,7 +78,7 @@ models:
                 include: ["es/es_AR/daniela/high/*"]
         tags: [spanish, argentina, high-quality]
 
-# Services exposed by runtd and the models backing each one
+# Services exposed by rund and the models backing each one
 services:
     llm:
         models: [llama-cpp-qwen2.5-1.5b-instruct]
@@ -92,11 +92,11 @@ services:
 
 | Variable                 | Description                               |
 | ------------------------ | ----------------------------------------- |
-| `RUNTD_ENV`              | Runtime environment (`dev`, `prod`, etc.) |
-| `RUNTD_SERVER_HTTP_PORT` | HTTP server port                          |
-| `RUNTD_SERVER_GRPC_PORT` | gRPC server port                          |
-| `RUNTD_MODELS_PATH`      | Path to models directory                  |
-| `RUNTD_CONFIG_PATH`      | Path to config file (`runtd.yaml`)        |
+| `RUND_ENV`              | Runtime environment (`dev`, `prod`, etc.) |
+| `RUND_SERVER_HTTP_PORT` | HTTP server port                          |
+| `RUND_SERVER_GRPC_PORT` | gRPC server port                          |
+| `RUND_MODELS_PATH`      | Path to models directory                  |
+| `RUND_CONFIG_PATH`      | Path to config file (`rund.yaml`)        |
 
 ## Examples
 
@@ -154,7 +154,7 @@ Planned backends for future releases:
 
 ```bash
 git clone
-cd runtd
+cd rund
 
 task install
 # Install backends (this may take several minutes the first time)

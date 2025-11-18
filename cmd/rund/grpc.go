@@ -7,10 +7,10 @@ import (
 	"net"
 	"time"
 
-	runtdgrpc "github.com/ju4n97/runtd/api/grpc"
-	"github.com/ju4n97/runtd/internal/backend"
-	"github.com/ju4n97/runtd/internal/model"
-	inferencev1 "github.com/ju4n97/runtd/sdk-go/pb/inference/v1"
+	rundgrpc "github.com/ju4n97/rund/api/grpc"
+	"github.com/ju4n97/rund/internal/backend"
+	"github.com/ju4n97/rund/internal/model"
+	inferencev1 "github.com/ju4n97/rund/rund-go/pb/inference/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
@@ -26,7 +26,7 @@ func buildGRPCServer(backends *backend.Registry, models *model.Registry) *grpc.S
 		),
 	)
 
-	inferenceServer := runtdgrpc.NewInferenceServer(backends, models)
+	inferenceServer := rundgrpc.NewInferenceServer(backends, models)
 	inferencev1.RegisterInferenceServiceServer(server, inferenceServer)
 	reflection.Register(server)
 

@@ -5,7 +5,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/ju4n97/runtd/internal/logger"
+	"github.com/ju4n97/rund/internal/logger"
 	"github.com/stretchr/testify/assert"
 )
 

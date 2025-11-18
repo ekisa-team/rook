@@ -1,18 +1,18 @@
 package envvar
 
 const (
-	// RuntdEnv is the environment variable used to determine the environment.
-	RuntdEnv = "RUNTD_ENV"
+	// RundEnv is the environment variable used to determine the environment.
+	RundEnv = "RUND_ENV"
 
-	// RuntdServerHTTPPort is the environment variable used to determine the HTTP port.
-	RuntdServerHTTPPort = "RUNTD_SERVER_HTTP_PORT"
+	// RundServerHTTPPort is the environment variable used to determine the HTTP port.
+	RundServerHTTPPort = "RUND_SERVER_HTTP_PORT"
 
-	// RuntdServerGRPCPort is the environment variable used to determine the gRPC port.
-	RuntdServerGRPCPort = "RUNTD_SERVER_GRPC_PORT"
+	// RundServerGRPCPort is the environment variable used to determine the gRPC port.
+	RundServerGRPCPort = "RUND_SERVER_GRPC_PORT"
 
-	// RuntdModelsPath is the environment variable used to determine the path to the models.
-	RuntdModelsPath = "RUNTD_MODELS_PATH"
+	// RundModelsPath is the environment variable used to determine the path to the models.
+	RundModelsPath = "RUND_MODELS_PATH"
 
-	// RuntdConfigPath is the environment variable used to determine the path to the config.
-	RuntdConfigPath = "RUNTD_CONFIG_PATH"
+	// RundConfigPath is the environment variable used to determine the path to the config.
+	RundConfigPath = "RUND_CONFIG_PATH"
 )

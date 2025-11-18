@@ -89,8 +89,8 @@ tasks:
   # =============================================================================
 
   dev:
-    desc: Start RUNTD in dev mode
-    cmd: go run ./cmd/runtd --config runtd.yaml --schema jsonschema/runtd.v1.schema.json
+    desc: Start RUND in dev mode
+    cmd: go run ./cmd/rund --config rund.yaml --schema jsonschema/rund.v1.schema.json
 
   # =============================================================================
   # TESTING
@@ -128,11 +128,11 @@ tasks:
     desc: Generate Go code from protobuf definitions
     cmds:
       - |
-        mkdir -p sdk-go/pb
+        mkdir -p rund-go/pb
         protoc \
           -I proto \
-          --go_out=sdk-go/pb \
-          --go-grpc_out=sdk-go/pb \
+          --go_out=rund-go/pb \
+          --go-grpc_out=rund-go/pb \
           $(find proto -name '*.proto')
       - go mod tidy
 
@@ -144,13 +144,13 @@ tasks:
     desc: Build CPU Docker image
     deps: [install-backends-cpu]
     cmds:
-      - docker build --build-arg BUILD_TYPE=cpu -t runtd:latest -f Dockerfile .
+      - docker build --build-arg BUILD_TYPE=cpu -t rund:latest -f Dockerfile .
 
   docker-cuda:
     desc: Build CUDA Docker image
     deps: [install-backends-cuda]
     cmds:
-      - docker build --build-arg BUILD_TYPE=cuda -t runtd:cuda -f Dockerfile .
+      - docker build --build-arg BUILD_TYPE=cuda -t rund:cuda -f Dockerfile .
 
   docker-all:
     desc: Build both CPU and CUDA images
@@ -165,9 +165,9 @@ tasks:
         docker run --rm -it \
           -p 8080:8080 \
           -p 50051:50051 \
-          -v $(pwd)/runtd.yaml:/home/runtd/config/runtd.yaml:ro \
-          -v $(pwd)/models:/home/runtd/models \
-          runtd:latest
+          -v $(pwd)/rund.yaml:/home/rund/config/rund.yaml:ro \
+          -v $(pwd)/models:/home/rund/models \
+          rund:latest
 
   docker-run-cuda:
     desc: Run CUDA Docker image
@@ -177,9 +177,9 @@ tasks:
           --gpus all \
           -p 8080:8080 \
           -p 50051:50051 \
-          -v $(pwd)/runtd.yaml:/home/runtd/config/runtd.yaml:ro \
-          -v $HOME/.cache/runtd/models:/home/runtd/models \
-          runtd:cuda
+          -v $(pwd)/rund.yaml:/home/rund/config/rund.yaml:ro \
+          -v $HOME/.cache/rund/models:/home/rund/models \
+          rund:cuda
 
   # =============================================================================
   # MISC

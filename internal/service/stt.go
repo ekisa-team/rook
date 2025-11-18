@@ -4,8 +4,8 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/ju4n97/runtd/internal/backend"
-	"github.com/ju4n97/runtd/internal/model"
+	"github.com/ju4n97/rund/internal/backend"
+	"github.com/ju4n97/rund/internal/model"
 )
 
 // STT is a service abstraction for speech-to-text.

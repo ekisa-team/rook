@@ -10,10 +10,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/ju4n97/runtd/backends/piper"
-	"github.com/ju4n97/runtd/internal/backend"
-	"github.com/ju4n97/runtd/internal/model"
-	"github.com/ju4n97/runtd/internal/service"
+	"github.com/ju4n97/rund/backends/piper"
+	"github.com/ju4n97/rund/internal/backend"
+	"github.com/ju4n97/rund/internal/model"
+	"github.com/ju4n97/rund/internal/service"
 )
 
 type (

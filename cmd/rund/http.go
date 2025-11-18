@@ -13,10 +13,10 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/go-chi/httplog/v3"
-	runtdhttp "github.com/ju4n97/runtd/api/http"
-	"github.com/ju4n97/runtd/internal/backend"
-	"github.com/ju4n97/runtd/internal/model"
-	"github.com/ju4n97/runtd/internal/service"
+	rundhttp "github.com/ju4n97/rund/api/http"
+	"github.com/ju4n97/rund/internal/backend"
+	"github.com/ju4n97/rund/internal/model"
+	"github.com/ju4n97/rund/internal/service"
 )
 
 // buildHTTPServer creates and configures the HTTP server.
@@ -24,7 +24,7 @@ func buildHTTPServer(port int, backends *backend.Registry, models *model.Registr
 	router := buildHTTPRouter()
 
 	router.Get("/", func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte("runtd HTTP service is running."))
+		_, _ = w.Write([]byte("rund HTTP service is running."))
 	})
 
 	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -32,7 +32,7 @@ func buildHTTPServer(port int, backends *backend.Registry, models *model.Registr
 	})
 
 	router.Route("/v1", func(r chi.Router) {
-		cfg := huma.DefaultConfig("RUNTD", "1.0.0")
+		cfg := huma.DefaultConfig("RUND", "1.0.0")
 		cfg.Servers = []*huma.Server{{URL: "/v1"}}
 		api := humachi.New(r, cfg)
 
@@ -40,9 +40,9 @@ func buildHTTPServer(port int, backends *backend.Registry, models *model.Registr
 		stt := service.NewSTT(backends, models)
 		tts := service.NewTTS(backends, models)
 
-		runtdhttp.NewLLMHandler(api, llm)
-		runtdhttp.NewSTTHandler(api, stt)
-		runtdhttp.NewTTSHandler(api, tts)
+		rundhttp.NewLLMHandler(api, llm)
+		rundhttp.NewSTTHandler(api, stt)
+		rundhttp.NewTTSHandler(api, tts)
 	})
 
 	return &http.Server{

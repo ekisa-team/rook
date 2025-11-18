@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://runtd.pages.dev/schemas/runtd.v1.schema.json",
-  "title": "runtd configuration",
-  "description": "Top-level configuration for runtd.",
+  "$id": "https://rund.pages.dev/schemas/rund.v1.schema.json",
+  "title": "rund configuration",
+  "description": "Top-level configuration for rund.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "models", "services"],

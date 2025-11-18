@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 	"runtime"
 
-	runtd "github.com/ju4n97/runtd/sdk-go"
+	rund "github.com/ju4n97/rund/rund-go"
 )
 
 func main() {
-	client, err := runtd.NewClient("localhost:50051")
+	client, err := rund.NewClient("localhost:50051")
 	if err != nil {
 		panic(err)
 	}
@@ -27,9 +27,9 @@ func main() {
 	}
 
 	transcript, err := client.TranscribeAudio(context.Background(), audioData,
-		runtd.WithProvider("whisper.cpp"),
-		runtd.WithModelID("whisper-cpp-tiny"),
-		runtd.WithParameter("language", "en"),
+		rund.WithProvider("whisper.cpp"),
+		rund.WithModelID("whisper-cpp-tiny"),
+		rund.WithParameter("language", "en"),
 	)
 	if err != nil {
 		log.Fatal(err)

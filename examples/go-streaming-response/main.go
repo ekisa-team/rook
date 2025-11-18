@@ -5,25 +5,25 @@ import (
 	"fmt"
 	"log"
 
-	runtd "github.com/ju4n97/runtd/sdk-go"
+	rund "github.com/ju4n97/rund/rund-go"
 )
 
 func main() {
-	client, err := runtd.NewClient("localhost:50051")
+	client, err := rund.NewClient("localhost:50051")
 	if err != nil {
 		panic(err)
 	}
 	defer client.Close()
 
-	messages := []runtd.Message{
-		runtd.NewSystemMessage("You are a creative storyteller."),
-		runtd.NewUserMessage("Tell me a short story about a robot learning to paint."),
+	messages := []rund.Message{
+		rund.NewSystemMessage("You are a creative storyteller."),
+		rund.NewUserMessage("Tell me a short story about a robot learning to paint."),
 	}
 
 	stream := client.GenerateStream(context.Background(), messages,
-		runtd.WithProvider("llama.cpp"),
-		runtd.WithModelID("llama-cpp-qwen2.5-1.5b-instruct-q4_k_m"),
-		runtd.WithParameter("temperature", 0.7),
+		rund.WithProvider("llama.cpp"),
+		rund.WithModelID("llama-cpp-qwen2.5-1.5b-instruct-q4_k_m"),
+		rund.WithParameter("temperature", 0.7),
 	)
 
 	for chunk := range stream {
