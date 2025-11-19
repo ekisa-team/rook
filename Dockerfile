@@ -34,6 +34,7 @@ COPY --from=go-builder /build/rund /usr/local/bin/rund
 # copy pre-built backend binaries (built outside Docker with install-backends.sh)
 COPY .rund/backends/ /opt/rund/backends/
 
+COPY rund.default.yaml /home/rund/config/rund.yaml
 COPY jsonschema/rund.v1.schema.json /opt/rund/jsonschema/rund.v1.schema.json
 
 RUN mkdir -p /home/rund/models /home/rund/config && \

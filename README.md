@@ -48,8 +48,8 @@ To use your own models or customize configuration, mount local directories:
 docker run -d \
   -p 8080:8080 \
   -p 50051:50051 \
-  -v $(pwd)/models:/home/rund/models \
-  -v $(pwd)/config:/home/rund/config \
+  -v $(pwd)/rund.yaml:/home/rund/config/rund.yaml \
+  -v $(pwd)/models:/home/rund/models \  
   --name rund \
   ghcr.io/ju4n97/rund:latest
 ```
