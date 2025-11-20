@@ -28,8 +28,8 @@ import (
 	"github.com/ju4n97/rook/internal/config"
 	"github.com/ju4n97/rook/internal/logger"
 	"github.com/ju4n97/rook/internal/model"
-	inferencev1 "github.com/ju4n97/rook/internal/pb/inference/v1"
-	"github.com/ju4n97/rook/internal/service"
+	"github.com/ju4n97/rook/rook-go"
+	inferencev1 "github.com/ju4n97/rook/rook-schema/pb/inference/v1"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
@@ -37,6 +37,8 @@ import (
 
 // CLIConfig holds the CLI configuration.
 type CLIConfig struct {
+	HTTPHost   string
+	GRPCHost   string
 	HTTPPort   int
 	GRPCPort   int
 	ConfigPath string
@@ -47,7 +49,7 @@ type CLIConfig struct {
 }
 
 // buildHTTPServer creates and configures the HTTP server.
-func buildHTTPServer(port int, backends *backend.Registry, models *model.Registry) *http.Server {
+func buildHTTPServer(cfg *CLIConfig, models *model.Registry) *http.Server {
 	router := buildHTTPRouter()
 
 	router.Get("/", func(w http.ResponseWriter, r *http.Request) {
@@ -59,21 +61,24 @@ func buildHTTPServer(port int, backends *backend.Registry, models *model.Registr
 	})
 
 	router.Route("/v1", func(r chi.Router) {
-		cfg := huma.DefaultConfig("rook", "1.0.0")
-		cfg.Servers = []*huma.Server{{URL: "/v1"}}
-		api := humachi.New(r, cfg)
+		humaCfg := huma.DefaultConfig("rook", "1.0.0")
+		humaCfg.Servers = []*huma.Server{{URL: "/v1"}}
+		api := humachi.New(r, humaCfg)
 
-		llm := service.NewLLM(backends, models)
-		stt := service.NewSTT(backends, models)
-		tts := service.NewTTS(backends, models)
+		grpcAddr := net.JoinHostPort(cfg.GRPCHost, fmt.Sprint(cfg.GRPCPort))
+		rookClient, err := rook.NewClient(grpcAddr)
+		if err != nil {
+			slog.Error("Failed to create rook client for HTTP handlers", "error", err)
+			os.Exit(1)
+		}
 
-		rookhttp.NewLLMHandler(api, llm)
-		rookhttp.NewSTTHandler(api, stt)
-		rookhttp.NewTTSHandler(api, tts)
+		rookhttp.NewLLMHandler(api, rookClient)
+		// rookhttp.NewSTTHandler(api, stt)
+		// rookhttp.NewTTSHandler(api, tts)
 	})
 
 	return &http.Server{
-		Addr:    fmt.Sprintf(":%d", port),
+		Addr:    net.JoinHostPort(cfg.HTTPHost, fmt.Sprint(cfg.HTTPPort)),
 		Handler: router,
 	}
 }
@@ -130,8 +135,8 @@ func runHTTPServer(ctx context.Context, server *http.Server) error {
 
 	slog.Info("Server starting",
 		"protocol", "HTTP",
-		"address", "http://localhost"+server.Addr,
-		"docs_v1", fmt.Sprintf("http://localhost%s/v1/docs", server.Addr),
+		"address", server.Addr,
+		"docs_v1", fmt.Sprintf("%s/v1/docs", server.Addr),
 	)
 
 	if err := server.ListenAndServe(); err != http.ErrServerClosed {
@@ -162,8 +167,8 @@ func buildGRPCServer(backends *backend.Registry, models *model.Registry) *grpc.S
 }
 
 // runGRPCServer starts the gRPC server and handles graceful shutdown.
-func runGRPCServer(ctx context.Context, server *grpc.Server, port int) error {
-	addr := fmt.Sprintf(":%d", port)
+func runGRPCServer(ctx context.Context, server *grpc.Server, host string, port int) error {
+	addr := net.JoinHostPort(host, fmt.Sprint(port))
 
 	var lc net.ListenConfig
 	listener, err := lc.Listen(ctx, "tcp", addr)
@@ -179,7 +184,7 @@ func runGRPCServer(ctx context.Context, server *grpc.Server, port int) error {
 
 	slog.Info("Server starting",
 		"protocol", "gRPC",
-		"address", "grpc://localhost"+addr,
+		"address", addr,
 	)
 
 	if err := server.Serve(listener); err != nil {
@@ -326,7 +331,7 @@ func run(ctx context.Context, cfg *CLIConfig) error {
 		return fmt.Errorf("failed to register backends: %w", err)
 	}
 
-	httpServer := buildHTTPServer(cfg.HTTPPort, backends, modelManager.Registry())
+	httpServer := buildHTTPServer(cfg, modelManager.Registry())
 	grpcServer := buildGRPCServer(backends, modelManager.Registry())
 
 	g, ctx := errgroup.WithContext(ctx)
@@ -338,7 +343,7 @@ func run(ctx context.Context, cfg *CLIConfig) error {
 
 	g.Go(func() error {
 		slog.Info("Starting gRPC server", "port", cfg.GRPCPort)
-		return runGRPCServer(ctx, grpcServer, cfg.GRPCPort)
+		return runGRPCServer(ctx, grpcServer, cfg.GRPCHost, cfg.GRPCPort)
 	})
 
 	return g.Wait()
@@ -347,6 +352,8 @@ func run(ctx context.Context, cfg *CLIConfig) error {
 func main() {
 	cfg := &CLIConfig{}
 
+	flag.StringVar(&cfg.HTTPHost, "http-host", "127.0.0.1", "HTTP host to bind to")
+	flag.StringVar(&cfg.GRPCHost, "grpc-host", "127.0.0.1", "gRPC host to bind to")
 	flag.IntVar(&cfg.HTTPPort, "http-port", config.DefaultHTTPPort(), "HTTP port to listen on")
 	flag.IntVar(&cfg.GRPCPort, "grpc-port", config.DefaultGRPCPort(), "gRPC port to listen on")
 	flag.StringVar(&cfg.ConfigPath, "config", path.Join(config.DefaultConfigPath(), "rook.yaml"), "Path to config file")

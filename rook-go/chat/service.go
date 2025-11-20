@@ -9,10 +9,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/ju4n97/rook/rook-go/backend"
-	inferencev1 "github.com/ju4n97/rook/rook-go/pb/inference/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	"github.com/ju4n97/rook/rook-schema/openai"
+	inferencev1 "github.com/ju4n97/rook/rook-schema/pb/inference/v1"
 )
 
 // Service provides access to language model completions.

@@ -1,4 +1,4 @@
-module github.com/rook/examples/go-sdk-completion
+module github.com/rook/examples/go-sdk-llm-completion
 
 go 1.25.4
 

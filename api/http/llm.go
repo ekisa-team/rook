@@ -2,157 +2,169 @@ package http
 
 import (
 	"context"
-	"errors"
 	"io"
 	"net/http"
-	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/sse"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/ju4n97/rook/backends/llama"
-	"github.com/ju4n97/rook/internal/backend"
-	"github.com/ju4n97/rook/internal/model"
-	"github.com/ju4n97/rook/internal/service"
+	"github.com/ju4n97/rook/rook-go"
+	"github.com/ju4n97/rook/rook-go/backend"
+	"github.com/ju4n97/rook/rook-schema/openai"
 )
 
 type (
-	// GenerateRequestDTO is the request body for the Generate operation.
-	GenerateRequestDTO struct {
-		Parameters map[string]any `json:"parameters,omitempty"`
-		ModelID    string         `json:"model_id" minLength:"1"`
-		Prompt     string         `json:"prompt" maxLength:"4096" minLength:"1"`
+	// CompleteRequestDTO is the request body for the Complete operation.
+	CompleteRequestDTO struct {
+		ModelID    string           `json:"model_id" minLength:"1"`
+		Messages   []openai.Message `json:"messages" minItems:"1"`
+		Parameters map[string]any   `json:"parameters,omitempty"`
 	}
 
-	// GenerateResponseDTO is the response body for the Generate operation.
-	GenerateResponseDTO struct {
-		Metadata *backend.ResponseMetadata `json:"metadata,omitempty"`
-		Text     string                    `json:"text"`
-	}
+	// CompleteResponseDTO is the response body for the Complete operation.
+	CompleteResponseDTO openai.CompletionResponse
 )
 
 type (
-	// GenerateInput is the huma input for the Generate operation.
-	GenerateInput struct {
-		Body GenerateRequestDTO
+	// CompleteInput is the huma input for the Complete operation.
+	CompleteInput struct {
+		Body CompleteRequestDTO
 	}
 
-	// GenerateStreamInput is the huma input for the GenerateStream operation.
-	GenerateStreamInput struct {
-		Body GenerateRequestDTO
+	// CompleteStreamInput is the huma input for the CompleteStream operation.
+	CompleteStreamInput struct {
+		Body CompleteRequestDTO
 	}
 
-	// GenerateOutput is the huma output for the Generate operation.
-	GenerateOutput struct {
-		Body GenerateResponseDTO
+	// CompleteOutput is the huma output for the Complete operation.
+	CompleteOutput struct {
+		Body CompleteResponseDTO
 	}
 
-	// StreamEvent is the huma event for the GenerateStream operation.
+	// StreamEvent is the huma event for the CompleteStream operation.
 	StreamEvent struct {
-		Done  bool   `json:"done,omitempty"`
-		Text  string `json:"text,omitempty"`
-		Error string `json:"error,omitempty"`
+		Chunk *openai.CompletionChunk `json:"chunk,omitempty"`
+		Error string                  `json:"error,omitempty"`
 	}
 )
 
 // LLMHandler handles HTTP requests for LLM.
 type LLMHandler struct {
-	service *service.LLM
+	client *rook.Client
 }
 
 // NewLLMHandler creates a new LLMHandler instance.
-func NewLLMHandler(api huma.API, svc *service.LLM) *LLMHandler {
-	h := &LLMHandler{service: svc}
+func NewLLMHandler(api huma.API, client *rook.Client) *LLMHandler {
+	h := &LLMHandler{
+		client: client,
+	}
 
 	huma.Register(api, huma.Operation{
-		OperationID:   "generate",
+		OperationID:   "complete",
 		Method:        "POST",
-		Path:          "/llm",
-		Summary:       "Generate text from a prompt",
+		Path:          "/chat/completions",
+		Summary:       "Complete text from a chat prompt",
 		Tags:          []string{"llm"},
 		DefaultStatus: http.StatusOK,
-	}, h.handleGenerate)
+	}, h.handleComplete)
 
 	sse.Register(api, huma.Operation{
-		OperationID: "generate-stream",
+		OperationID: "complete-stream",
 		Method:      "POST",
-		Path:        "/llm/stream",
-		Summary:     "Generate stream of text from a prompt (SSE)",
+		Path:        "/chat/completions/stream",
+		Summary:     "Complete stream of text from a chat prompt (SSE)",
 		Tags:        []string{"llm"},
 	}, map[string]any{
 		"message": StreamEvent{},
-	}, h.handleGenerateStream)
+	}, h.handleCompleteStream)
 
 	return h
 }
 
-// handleGenerate handles the generate operation.
-func (h *LLMHandler) handleGenerate(ctx context.Context, input *GenerateInput) (*GenerateOutput, error) {
+// handleComplete handles the complete operation.
+func (h *LLMHandler) handleComplete(ctx context.Context, input *CompleteInput) (*CompleteOutput, error) {
 	provider := llama.BackendName
 
-	resp, err := h.service.Generate(
-		ctx,
-		provider,
-		input.Body.ModelID,
-		&backend.Request{
-			Input:      strings.NewReader(input.Body.Prompt),
-			Parameters: input.Body.Parameters,
-		},
+	resp, err := h.client.Chat.Complete(ctx, input.Body.Messages,
+		backend.WithBackend(backend.BackendType(provider)),
+		backend.WithModel(input.Body.ModelID),
+		backend.WithParameters(input.Body.Parameters),
 	)
 	if err != nil {
-		if errors.Is(err, model.ErrNotFound) {
-			return nil, huma.Error404NotFound("model not found", err)
+		st, ok := status.FromError(err)
+		if !ok {
+			return nil, huma.Error500InternalServerError("failed to complete", err)
 		}
-		return nil, huma.Error500InternalServerError("failed to generate", err)
+
+		switch st.Code() {
+		case codes.NotFound:
+			return nil, huma.Error404NotFound(st.Message(), err)
+		case codes.InvalidArgument:
+			return nil, huma.Error400BadRequest(st.Message(), err)
+		default:
+			return nil, huma.Error500InternalServerError("failed to complete", err)
+		}
 	}
 
-	var sb strings.Builder
-	if _, err := io.Copy(&sb, resp.Output); err != nil {
-		return nil, huma.Error500InternalServerError("failed to read model output", err)
-	}
-
-	return &GenerateOutput{
-		Body: GenerateResponseDTO{
-			Text:     sb.String(),
-			Metadata: resp.Metadata,
-		},
+	return &CompleteOutput{
+		Body: CompleteResponseDTO(*resp),
 	}, nil
 }
 
-// handleGenerateStream handles the generate-stream operation.
-func (h *LLMHandler) handleGenerateStream(ctx context.Context, input *GenerateStreamInput, send sse.Sender) {
+// handleCompleteStream handles the complete-stream operation.
+func (h *LLMHandler) handleCompleteStream(ctx context.Context, input *CompleteStreamInput, send sse.Sender) {
 	provider := llama.BackendName
 
-	stream, err := h.service.GenerateStream(
-		ctx,
-		provider,
-		input.Body.ModelID,
-		&backend.Request{
-			Input:      strings.NewReader(input.Body.Prompt),
-			Parameters: input.Body.Parameters,
-		},
+	stream, err := h.client.Chat.Stream(ctx, input.Body.Messages,
+		backend.WithBackend(backend.BackendType(provider)),
+		backend.WithModel(input.Body.ModelID),
+		backend.WithParameters(input.Body.Parameters),
 	)
 	if err != nil {
-		_ = send.Data(StreamEvent{Error: err.Error()})
+		st, ok := status.FromError(err)
+		if !ok {
+			send.Data(StreamEvent{
+				Error: "failed to complete: " + err.Error(),
+			})
+			return
+		}
+
+		switch st.Code() {
+		case codes.NotFound:
+			send.Data(StreamEvent{
+				Error: "model not found: " + st.Message(),
+			})
+		case codes.InvalidArgument:
+			send.Data(StreamEvent{
+				Error: "invalid argument: " + st.Message(),
+			})
+		default:
+			send.Data(StreamEvent{
+				Error: "failed to complete: " + st.Message(),
+			})
+		}
 		return
 	}
+	defer stream.Close()
 
 	for {
-		select {
-		case <-ctx.Done():
-			return
-		case chunk, ok := <-stream:
-			if !ok || chunk.Done {
-				_ = send.Data(StreamEvent{Done: true})
-				return
-			}
-
-			if chunk.Error != nil {
-				_ = send.Data(StreamEvent{Error: chunk.Error.Error()})
-				return
-			}
-
-			_ = send.Data(StreamEvent{Text: string(chunk.Data)})
+		chunk, err := stream.Recv()
+		if err == io.EOF {
+			break
 		}
+
+		if err != nil {
+			send.Data(StreamEvent{
+				Error: "error receiving chunk: " + err.Error(),
+			})
+			return
+		}
+
+		send.Data(StreamEvent{
+			Chunk: chunk,
+		})
 	}
 }

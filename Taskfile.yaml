@@ -146,18 +146,11 @@ tasks:
     desc: Generate Go code from protobuf definitions
     cmds:
       - |
-        mkdir -p rook-go/pb
+        mkdir -p rook-schema/pb
         protoc \
           -I proto \
-          --go_out=rook-go/pb \
-          --go-grpc_out=rook-go/pb \
-          $(find proto -name '*.proto')
-      - |
-        mkdir -p internal/pb
-        protoc \
-          -I proto \
-          --go_out=internal/pb \
-          --go-grpc_out=internal/pb \
+          --go_out=rook-schema/pb \
+          --go-grpc_out=rook-schema/pb \
           $(find proto -name '*.proto')
       - go mod tidy
 

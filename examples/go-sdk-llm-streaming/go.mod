@@ -1,4 +1,4 @@
-module github.com/rook/examples/go-sdk-streaming
+module github.com/rook/examples/go-sdk-llm-streaming
 
 go 1.25.4
 

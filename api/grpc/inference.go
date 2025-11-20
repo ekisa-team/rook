@@ -15,7 +15,7 @@ import (
 
 	"github.com/ju4n97/rook/internal/backend"
 	"github.com/ju4n97/rook/internal/model"
-	inferencev1 "github.com/ju4n97/rook/internal/pb/inference/v1"
+	inferencev1 "github.com/ju4n97/rook/rook-schema/pb/inference/v1"
 )
 
 // InferenceServer implements inferencev1.InferenceServiceServer.

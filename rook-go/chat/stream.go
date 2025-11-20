@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	inferencev1 "github.com/ju4n97/rook/rook-go/pb/inference/v1"
 	"github.com/ju4n97/rook/rook-schema/openai"
+	inferencev1 "github.com/ju4n97/rook/rook-schema/pb/inference/v1"
 )
 
 // Stream provides access to streaming completion chunks.
