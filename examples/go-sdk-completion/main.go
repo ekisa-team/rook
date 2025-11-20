@@ -20,16 +20,15 @@ func main() {
 	ctx := context.Background()
 
 	messages := []openai.Message{
-		{Role: openai.RoleSystem, Content: "You are a helpful assistant."},
+		{Role: openai.RoleSystem, Content: "You are a helpful assistant. Keep your answers very short."},
 		{Role: openai.RoleUser, Content: "Why do some insects glow at night?"},
 	}
 
 	resp, err := client.Chat.Complete(ctx, messages,
-		backend.WithLlamaCpp("llama-cpp-qwen2.5-1.5b-instruct-q4_k_m", backend.LlamaCppOptions{
-			Temperature:   0.7,
-			MaxTokens:     150,
-			RepeatPenalty: 1.1,
-		}),
+		backend.WithBackend(backend.LlamaCpp),
+		backend.WithModel("qwen2.5-1.5b-instruct-q4_k_m"),
+		backend.WithParameter("temperature", 0.7),
+		backend.WithParameter("repeat_penalty", 1.1),
 	)
 	if err != nil {
 		log.Fatalf("Chat completion failed: %v", err)

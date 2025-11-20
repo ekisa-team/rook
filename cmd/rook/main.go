@@ -46,64 +46,6 @@ type CLIConfig struct {
 	PiperBin   string
 }
 
-// run starts the application with the given configuration.
-func run(ctx context.Context, cfg *CLIConfig) error {
-	modelManager := model.NewManager()
-
-	watcher, err := config.NewWatcher(cfg.ConfigPath, cfg.SchemaPath, func(appCfg *config.Config, err error) {
-		if err != nil {
-			slog.Error("Failed to reload config", "error", err)
-			return
-		}
-
-		if err := modelManager.LoadModelsFromConfig(ctx, appCfg); err != nil {
-			slog.Error("Failed to load models from config", "error", err)
-			return
-		}
-	})
-	if err != nil {
-		return fmt.Errorf("failed to create config watcher: %w", err)
-	}
-
-	appCfg := watcher.Snapshot()
-	if err := modelManager.LoadModelsFromConfig(ctx, appCfg); err != nil {
-		return fmt.Errorf("failed to load models from config: %w", err)
-	}
-
-	slog.Info("Config loaded successfully", "config", cfg.ConfigPath, "schema", cfg.SchemaPath)
-
-	backends := backend.NewRegistry()
-	defer func() {
-		if err := backends.Close(); err != nil {
-			slog.Error("Failed to close backends", "error", err)
-		}
-	}()
-
-	serverManager := backend.NewServerManager()
-	defer serverManager.StopAll()
-
-	if err := registerBackends(cfg, backends, serverManager); err != nil {
-		return fmt.Errorf("failed to register backends: %w", err)
-	}
-
-	httpServer := buildHTTPServer(cfg.HTTPPort, backends, modelManager.Registry())
-	grpcServer := buildGRPCServer(backends, modelManager.Registry())
-
-	g, ctx := errgroup.WithContext(ctx)
-
-	g.Go(func() error {
-		slog.Info("Starting HTTP server", "port", cfg.HTTPPort)
-		return runHTTPServer(ctx, httpServer)
-	})
-
-	g.Go(func() error {
-		slog.Info("Starting gRPC server", "port", cfg.GRPCPort)
-		return runGRPCServer(ctx, grpcServer, cfg.GRPCPort)
-	})
-
-	return g.Wait()
-}
-
 // buildHTTPServer creates and configures the HTTP server.
 func buildHTTPServer(port int, backends *backend.Registry, models *model.Registry) *http.Server {
 	router := buildHTTPRouter()
@@ -313,7 +255,11 @@ func streamLoggingInterceptor() grpc.StreamServerInterceptor {
 
 // registerBackends registers all backends with the backend registry.
 func registerBackends(cfg *CLIConfig, backends *backend.Registry, serverManager *backend.ServerManager) error {
-	backendLlama, err := llama.NewBackend(cfg.LlamaBin, serverManager)
+	backendLlama, err := llama.NewBackend(&llama.BackendConfig{
+		BinPath: cfg.LlamaBin,
+		Port:    8100,            // TODO: make configurable
+		Timeout: 2 * time.Minute, // TODO: make configurable
+	}, serverManager)
 	if err != nil {
 		return fmt.Errorf("failed to create Llama backend: %w", err)
 	}
@@ -338,6 +284,64 @@ func registerBackends(cfg *CLIConfig, backends *backend.Registry, serverManager 
 	}
 
 	return nil
+}
+
+// run starts the application with the given configuration.
+func run(ctx context.Context, cfg *CLIConfig) error {
+	modelManager := model.NewManager()
+
+	watcher, err := config.NewWatcher(cfg.ConfigPath, cfg.SchemaPath, func(appCfg *config.Config, err error) {
+		if err != nil {
+			slog.Error("Failed to reload config", "error", err)
+			return
+		}
+
+		if err := modelManager.LoadModelsFromConfig(ctx, appCfg); err != nil {
+			slog.Error("Failed to load models from config", "error", err)
+			return
+		}
+	})
+	if err != nil {
+		return fmt.Errorf("failed to create config watcher: %w", err)
+	}
+
+	appCfg := watcher.Snapshot()
+	if err := modelManager.LoadModelsFromConfig(ctx, appCfg); err != nil {
+		return fmt.Errorf("failed to load models from config: %w", err)
+	}
+
+	slog.Info("Config loaded successfully", "config", cfg.ConfigPath, "schema", cfg.SchemaPath)
+
+	backends := backend.NewRegistry()
+	defer func() {
+		if err := backends.Close(); err != nil {
+			slog.Error("Failed to close backends", "error", err)
+		}
+	}()
+
+	serverManager := backend.NewServerManager()
+	defer serverManager.StopAll()
+
+	if err := registerBackends(cfg, backends, serverManager); err != nil {
+		return fmt.Errorf("failed to register backends: %w", err)
+	}
+
+	httpServer := buildHTTPServer(cfg.HTTPPort, backends, modelManager.Registry())
+	grpcServer := buildGRPCServer(backends, modelManager.Registry())
+
+	g, ctx := errgroup.WithContext(ctx)
+
+	g.Go(func() error {
+		slog.Info("Starting HTTP server", "port", cfg.HTTPPort)
+		return runHTTPServer(ctx, httpServer)
+	})
+
+	g.Go(func() error {
+		slog.Info("Starting gRPC server", "port", cfg.GRPCPort)
+		return runGRPCServer(ctx, grpcServer, cfg.GRPCPort)
+	})
+
+	return g.Wait()
 }
 
 func main() {

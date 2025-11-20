@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/ju4n97/rook/rook-go/backend"
 	inferencev1 "github.com/ju4n97/rook/rook-go/pb/inference/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 
@@ -28,20 +29,18 @@ func NewService(client inferencev1.InferenceServiceClient) *Service {
 }
 
 // Complete creates a chat completion.
-func (s *Service) Complete(ctx context.Context, messages []openai.Message, opts ...Option) (*openai.CompletionResponse, error) {
-	req := &openai.CompletionRequest{
-		Messages: messages,
-	}
+func (s *Service) Complete(ctx context.Context, messages []openai.Message, opts ...backend.RequestOption) (*openai.CompletionResponse, error) {
+	req := &backend.RequestOptions{}
 
 	for _, opt := range opts {
 		opt(req)
 	}
 
-	if err := validateRequest(req); err != nil {
+	if err := validateRequest(req, messages); err != nil {
 		return nil, err
 	}
 
-	pbReq, err := s.buildRequest(req)
+	pbReq, err := s.buildRequest(req, messages)
 	if err != nil {
 		return nil, err
 	}
@@ -55,35 +54,29 @@ func (s *Service) Complete(ctx context.Context, messages []openai.Message, opts 
 }
 
 // Stream creates a streaming chat completion.
-func (s *Service) Stream(ctx context.Context, messages []openai.Message, opts ...Option) (*Stream, error) {
-	req := &openai.CompletionRequest{
-		Messages: messages,
-	}
+func (s *Service) Stream(ctx context.Context, messages []openai.Message, opts ...backend.RequestOption) (*Stream, error) {
+	req := &backend.RequestOptions{}
 
-	// Apply options
 	for _, opt := range opts {
 		opt(req)
 	}
 
-	stream := true
-	req.Stream = &stream
+	req.Parameters["stream"] = true
 
-	if err := validateRequest(req); err != nil {
+	if err := validateRequest(req, messages); err != nil {
 		return nil, err
 	}
 
-	pbReq, err := s.buildRequest(req)
+	pbReq, err := s.buildRequest(req, messages)
 	if err != nil {
 		return nil, err
 	}
 
-	// Create stream
 	grpcStream, err := s.client.InferStream(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create stream: %w", err)
 	}
 
-	// Send request
 	if err := grpcStream.Send(pbReq); err != nil {
 		return nil, fmt.Errorf("failed to send request: %w", err)
 	}
@@ -98,48 +91,40 @@ func (s *Service) Stream(ctx context.Context, messages []openai.Message, opts ..
 	}, nil
 }
 
+// validateRequest checks if the request options and messages are valid.
+func validateRequest(req *backend.RequestOptions, messages []openai.Message) error {
+	if len(messages) == 0 {
+		return errors.New("messages are required")
+	}
+	if req == nil {
+		return errors.New("request is required")
+	}
+	if req.Backend == "" {
+		return errors.New("backend is required")
+	}
+	if req.Model == "" {
+		return errors.New("model is required")
+	}
+
+	return nil
+}
+
 // buildRequest converts CompletionRequest to protobuf.
-func (s *Service) buildRequest(req *openai.CompletionRequest) (*inferencev1.InferenceRequest, error) {
-	// Marshal messages
-	messagesJSON, err := json.Marshal(req.Messages)
+func (s *Service) buildRequest(req *backend.RequestOptions, messages []openai.Message) (*inferencev1.InferenceRequest, error) {
+	messagesJSON, err := json.Marshal(messages)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal messages: %w", err)
 	}
 
-	// Build parameters
-	params := map[string]interface{}{
-		"messages": string(messagesJSON),
-	}
+	req.Parameters["messages"] = string(messagesJSON)
 
-	if req.MaxTokens != nil {
-		params["max_tokens"] = *req.MaxTokens
-	}
-	if req.Temperature != nil {
-		params["temperature"] = *req.Temperature
-	}
-	if req.TopP != nil {
-		params["top_p"] = *req.TopP
-	}
-	if len(req.Stop) > 0 {
-		params["stop"] = req.Stop
-	}
-	if req.PresencePenalty != nil {
-		params["presence_penalty"] = *req.PresencePenalty
-	}
-	if req.FrequencyPenalty != nil {
-		params["frequency_penalty"] = *req.FrequencyPenalty
-	}
-	if req.Seed != nil {
-		params["seed"] = *req.Seed
-	}
-
-	pbParams, err := structpb.NewStruct(params)
+	pbParams, err := structpb.NewStruct(req.Parameters)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build parameters: %w", err)
 	}
 
 	return &inferencev1.InferenceRequest{
-		Provider:   "llama.cpp", // TODO: figure out best way to set provider
+		Provider:   string(req.Backend),
 		ModelId:    req.Model,
 		Parameters: pbParams,
 		Input:      []byte{},
@@ -170,14 +155,4 @@ func (s *Service) parseResponse(pbResp *inferencev1.InferenceResponse, model str
 			TotalTokens:      0,
 		},
 	}, nil
-}
-
-func validateRequest(req *openai.CompletionRequest) error {
-	if len(req.Messages) == 0 {
-		return errors.New("messages cannot be empty")
-	}
-	if req.Model == "" {
-		return errors.New("model is required")
-	}
-	return nil
 }

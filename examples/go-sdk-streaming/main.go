@@ -26,11 +26,10 @@ func main() {
 	}
 
 	stream, err := client.Chat.Stream(ctx, messages,
-		backend.WithLlamaCpp("llama-cpp-qwen2.5-1.5b-instruct-q4_k_m", backend.LlamaCppOptions{
-			Temperature:   0.7,
-			MaxTokens:     150,
-			RepeatPenalty: 1.1,
-		}),
+		backend.WithBackend(backend.LlamaCpp),
+		backend.WithModel("qwen2.5-1.5b-instruct-q4_k_m"),
+		backend.WithParameter("temperature", 0.7),
+		backend.WithParameter("repeat_penalty", 1.1),
 	)
 	if err != nil {
 		log.Fatalf("failed to create chat stream: %v", err)

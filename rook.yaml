@@ -8,7 +8,7 @@ version: "1"
 # models_dir: <my-custom-location> (ex: ~/.cache/rook/models/)
 
 models:
-  llama-cpp-qwen2.5-1.5b-instruct-q4_k_m:
+  qwen2.5-1.5b-instruct-q4_k_m:
     type: llm
     backend: llama.cpp
     source:
@@ -17,7 +17,7 @@ models:
         include: ["qwen2.5-1.5b-instruct-q4_k_m.gguf"]
     order: 10
 
-  llama-cpp-qwen2.5-1.5b-instruct-q5_k_m:
+  qwen2.5-1.5b-instruct-q5_k_m:
     type: llm
     backend: llama.cpp
     source:
@@ -26,7 +26,7 @@ models:
         include: ["qwen2.5-1.5b-instruct-q5_k_m.gguf"]
     order: 20
 
-  llama-cpp-phi-3.5-mini-instruct-q4_k_m:
+  phi-3.5-mini-instruct-q4_k_m:
     type: llm
     backend: llama.cpp
     source:
@@ -35,7 +35,7 @@ models:
         include: ["Phi-3.5-mini-instruct.Q4_K_M.gguf"]
     order: 30
 
-  llama-cpp-phi-3-medium-128k-instruct-q8_0_k_m:
+  phi-3-medium-128k-instruct-q8_0_k_m:
     type: llm
     backend: llama.cpp
     source:
@@ -44,7 +44,7 @@ models:
         include: ["Phi-3-medium-128k-instruct-Q8_0.gguf"]
     order: 40
 
-  llama-cpp-tinyllama-1.1b-chat-v1.0:
+  tinyllama-1.1b-chat-v1.0:
     type: llm
     backend: llama.cpp
     source:
@@ -53,7 +53,7 @@ models:
         include: ["tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf"]
     order: 50
 
-  whisper-cpp-tiny:
+  whisper-tiny:
     type: stt
     backend: whisper.cpp
     source:
@@ -63,7 +63,7 @@ models:
     tags: [multilingual, streaming]
     order: 10
 
-  whisper-cpp-base:
+  whisper-base:
     type: stt
     backend: whisper.cpp
     source:
@@ -73,7 +73,7 @@ models:
     tags: [multilingual, streaming]
     order: 20
 
-  whisper-cpp-small:
+  whisper-small:
     type: stt
     backend: whisper.cpp
     source:
@@ -83,7 +83,7 @@ models:
     tags: [multilingual, streaming]
     order: 30
 
-  whisper-cpp-medium:
+  whisper-medium:
     type: stt
     backend: whisper.cpp
     source:
@@ -93,7 +93,7 @@ models:
     tags: [multilingual, streaming]
     order: 40
 
-  whisper-cpp-large-v2:
+  whisper-large-v2:
     type: stt
     backend: whisper.cpp
     source:
@@ -103,7 +103,7 @@ models:
     tags: [multilingual, streaming, high-accuracy]
     order: 50
 
-  whisper-cpp-large-v3:
+  whisper-large-v3:
     type: stt
     backend: whisper.cpp
     source:
@@ -176,10 +176,10 @@ models:
 services:
   llm:
     models:
-      - llama-cpp-qwen2.5-1.5b-instruct-q4_k_m
-      - llama-cpp-qwen2.5-1.5b-instruct-q5_k_m
-      - llama-cpp-phi-3.5-mini-instruct-q4_k_m
-      - llama-cpp-tinyllama-1.1b-chat-v1.0
+      - qwen2.5-1.5b-instruct-q4_k_m
+      - qwen2.5-1.5b-instruct-q5_k_m
+      - phi-3.5-mini-instruct-q4_k_m
+      - tinyllama-1.1b-chat-v1.0
 
   stt:
     models:
