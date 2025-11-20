@@ -10,10 +10,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/ju4n97/rund/backends/whisper"
-	"github.com/ju4n97/rund/internal/backend"
-	"github.com/ju4n97/rund/internal/model"
-	"github.com/ju4n97/rund/internal/service"
+	"github.com/ju4n97/rook/backends/whisper"
+	"github.com/ju4n97/rook/internal/backend"
+	"github.com/ju4n97/rook/internal/model"
+	"github.com/ju4n97/rook/internal/service"
 )
 
 type (

@@ -7,10 +7,10 @@ import (
 	"os"
 	"sync"
 
-	"github.com/ju4n97/rund/internal/config"
-	"github.com/ju4n97/rund/internal/config/source"
-	"github.com/ju4n97/rund/internal/envvar"
-	"github.com/ju4n97/rund/internal/xfs"
+	"github.com/ju4n97/rook/internal/config"
+	"github.com/ju4n97/rook/internal/config/source"
+	"github.com/ju4n97/rook/internal/envvar"
+	"github.com/ju4n97/rook/internal/xfs"
 )
 
 // Manager orchestrates model lifecycle for any model type.
@@ -107,7 +107,7 @@ func (m *Manager) LoadModelsFromConfig(ctx context.Context, cfg *config.Config) 
 // 2. ModelsDir field in the config.
 // 3. Default models path.
 func resolveModelsPath(cfg *config.Config) string {
-	if p := os.Getenv(envvar.RundModelsPath); p != "" {
+	if p := os.Getenv(envvar.RookModelsPath); p != "" {
 		return xfs.ExpandTilde(p)
 	}
 	if cfg.Storage.ModelsDir != "" {

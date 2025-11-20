@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKENDS_DIR="$ROOT/backends"
-BACKEND_ARTIFACTS_DIR="$ROOT/.rund/backends"
+BACKEND_ARTIFACTS_DIR="$ROOT/.rook/backends"
 BUILD_TYPE="${BUILD_TYPE:-cpu}"
 
 echo "========================================="
@@ -23,12 +23,12 @@ build_backend() {
     docker build \
         "${build_args[@]}" \
         -f "$dockerfile" \
-        -t "rund-backend:$name-$build_type" \
+        -t "rook-backend:$name-$build_type" \
         "$ROOT"
     
     # extract the binary
-    local container_name="rund-extract-$name-$$"
-    docker create --name "$container_name" "rund-backend:$name-$build_type"
+    local container_name="rook-extract-$name-$$"
+    docker create --name "$container_name" "rook-backend:$name-$build_type"
     
     local output_dir="$BACKEND_ARTIFACTS_DIR/$name-$build_type"
     mkdir -p "$output_dir"

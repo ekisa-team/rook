@@ -1,18 +1,18 @@
 package envvar
 
 const (
-	// RundEnv is the environment variable used to determine the environment.
-	RundEnv = "RUND_ENV"
+	// RookEnv is the environment variable used to determine the environment.
+	RookEnv = "ROOK_ENV"
 
-	// RundServerHTTPPort is the environment variable used to determine the HTTP port.
-	RundServerHTTPPort = "RUND_SERVER_HTTP_PORT"
+	// RookServerHTTPPort is the environment variable used to determine the HTTP port.
+	RookServerHTTPPort = "ROOK_SERVER_HTTP_PORT"
 
-	// RundServerGRPCPort is the environment variable used to determine the gRPC port.
-	RundServerGRPCPort = "RUND_SERVER_GRPC_PORT"
+	// RookServerGRPCPort is the environment variable used to determine the gRPC port.
+	RookServerGRPCPort = "ROOK_SERVER_GRPC_PORT"
 
-	// RundModelsPath is the environment variable used to determine the path to the models.
-	RundModelsPath = "RUND_MODELS_PATH"
+	// RookModelsPath is the environment variable used to determine the path to the models.
+	RookModelsPath = "ROOK_MODELS_PATH"
 
-	// RundConfigPath is the environment variable used to determine the path to the config.
-	RundConfigPath = "RUND_CONFIG_PATH"
+	// RookConfigPath is the environment variable used to determine the path to the config.
+	RookConfigPath = "ROOK_CONFIG_PATH"
 )

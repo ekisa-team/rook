@@ -1,4 +1,4 @@
-module github.com/ju4n97/rund
+module github.com/ju4n97/rook
 
 go 1.25.4
 
@@ -27,3 +27,7 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20251022142026-3a174f9686a8 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
+
+replace github.com/ju4n97/rook/rook-schema => ./rook-schema
+
+replace github.com/ju4n97/rook/rook-go => ./rook-go

@@ -29,7 +29,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: backends-${{ matrix.build_type }}
-          path: .rund/backends/
+          path: .rook/backends/
           retention-days: 1
 
   release:
@@ -49,7 +49,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: backends-${{ matrix.build_type }}
-          path: .rund/backends/
+          path: .rook/backends/
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -65,7 +65,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/rund
+          images: ghcr.io/${{ github.repository_owner }}/rook
           tags: |
             type=semver,pattern={{version}},suffix=-${{ matrix.build_type }}
             type=semver,pattern={{major}}.{{minor}},suffix=-${{ matrix.build_type }}
@@ -73,7 +73,7 @@ jobs:
           flavor: |
             latest=false
 
-      - name: Build and push rund (${{ matrix.build_type }})
+      - name: Build and push rook (${{ matrix.build_type }})
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -83,8 +83,8 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             BUILD_TYPE=${{ matrix.build_type }}
-          cache-from: type=gha,scope=rund-${{ matrix.build_type }}
-          cache-to: type=gha,mode=max,scope=rund-${{ matrix.build_type }}
+          cache-from: type=gha,scope=rook-${{ matrix.build_type }}
+          cache-to: type=gha,mode=max,scope=rook-${{ matrix.build_type }}
           platforms: linux/amd64
 
   create-release:
@@ -105,10 +105,10 @@ jobs:
           Pull the images:
           ```bash
           # CPU version
-          docker pull ghcr.io/${{ github.repository_owner }}/rund:${{ github.ref_name }}-cpu
+          docker pull ghcr.io/${{ github.repository_owner }}/rook:${{ github.ref_name }}-cpu
 
           # CUDA version
-          docker pull ghcr.io/${{ github.repository_owner }}/rund:${{ github.ref_name }}-cuda
+          docker pull ghcr.io/${{ github.repository_owner }}/rook:${{ github.ref_name }}-cuda
           ```
           EOF
 
@@ -117,7 +117,7 @@ jobs:
         with:
           name: Release ${{ github.ref_name }}
           body_path: release_notes.md
-          draft: false
+          draft: true
           prerelease: ${{ contains(github.ref_name, '-alpha') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-rc') }}
           generate_release_notes: true
         env:

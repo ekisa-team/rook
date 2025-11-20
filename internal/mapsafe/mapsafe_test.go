@@ -3,7 +3,7 @@ package mapsafe_test
 import (
 	"testing"
 
-	"github.com/ju4n97/rund/internal/mapsafe"
+	"github.com/ju4n97/rook/internal/mapsafe"
 	"github.com/stretchr/testify/assert"
 )
 

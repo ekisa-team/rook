@@ -25,7 +25,7 @@ type Config struct {
 // DefaultConfig returns the default configuration for the logger.
 func DefaultConfig() Config {
 	return Config{
-		LogFile:     "logs/rund.log",
+		LogFile:     "logs/rook.log",
 		LogToFile:   false,
 		LogToStdout: true,
 		MaxSizeMB:   100,  // 100 MB

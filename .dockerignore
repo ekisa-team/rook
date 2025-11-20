@@ -9,7 +9,7 @@ bin/
 *.dll
 *.so
 *.dylib
-rund
+rook
 
 # Dependencies (will be downloaded in container)
 vendor/

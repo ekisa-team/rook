@@ -89,8 +89,26 @@ tasks:
   # =============================================================================
 
   dev:
-    desc: Start RUND in dev mode
-    cmd: go run ./cmd/rund --config rund.yaml --schema jsonschema/rund.v1.schema.json
+    desc: Start rook in dev mode
+    cmds:
+      - >
+        go run ./cmd/rook
+        --config rook.yaml
+        --schema jsonschema/rook.v1.schema.json
+        --llama-bin .rook/backends/llama-cpu/llama-server
+        --whisper-bin .rook/backends/whisper-cpu/whisper-server
+        --piper-bin .rook/backends/piper-cpu/piper
+
+  dev-cuda:
+    desc: Start rook in dev mode with CUDA backends
+    cmds:
+      - >
+        go run ./cmd/rook
+        --config rook.yaml
+        --schema jsonschema/rook.v1.schema.json
+        --llama-bin .rook/backends/llama-cuda/llama-server
+        --whisper-bin .rook/backends/whisper-cuda/whisper-server
+        --piper-bin .rook/backends/piper-cpu/piper
 
   # =============================================================================
   # TESTING
@@ -128,11 +146,11 @@ tasks:
     desc: Generate Go code from protobuf definitions
     cmds:
       - |
-        mkdir -p rund-go/pb
+        mkdir -p rook-go/pb
         protoc \
           -I proto \
-          --go_out=rund-go/pb \
-          --go-grpc_out=rund-go/pb \
+          --go_out=rook-go/pb \
+          --go-grpc_out=rook-go/pb \
           $(find proto -name '*.proto')
       - |
         mkdir -p internal/pb
@@ -151,13 +169,13 @@ tasks:
     desc: Build CPU Docker image
     deps: [install-backends-cpu]
     cmds:
-      - docker build --build-arg BUILD_TYPE=cpu -t rund:latest -f Dockerfile .
+      - docker build --build-arg BUILD_TYPE=cpu -t rook:latest -f Dockerfile .
 
   docker-cuda:
     desc: Build CUDA Docker image
     deps: [install-backends-cuda]
     cmds:
-      - docker build --build-arg BUILD_TYPE=cuda -t rund:cuda -f Dockerfile .
+      - docker build --build-arg BUILD_TYPE=cuda -t rook:cuda -f Dockerfile .
 
   docker-all:
     desc: Build both CPU and CUDA images
@@ -172,9 +190,9 @@ tasks:
         docker run --rm -it \
           -p 8080:8080 \
           -p 50051:50051 \
-          -v $(pwd)/rund.yaml:/home/rund/config/rund.yaml:ro \
-          -v $(pwd)/models:/home/rund/models \
-          rund:latest
+          -v $(pwd)/rook.yaml:/home/rook/config/rook.yaml:ro \
+          -v $(pwd)/models:/home/rook/models \
+          rook:latest
 
   docker-run-cuda:
     desc: Run CUDA Docker image
@@ -184,9 +202,9 @@ tasks:
           --gpus all \
           -p 8080:8080 \
           -p 50051:50051 \
-          -v $(pwd)/rund.yaml:/home/rund/config/rund.yaml:ro \
-          -v $HOME/.cache/rund/models:/home/rund/models \
-          rund:cuda
+          -v $(pwd)/rook.yaml:/home/rook/config/rook.yaml:ro \
+          -v $HOME/.cache/rook/models:/home/rook/models \
+          rook:cuda
 
   # =============================================================================
   # MISC

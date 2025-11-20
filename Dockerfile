@@ -16,7 +16,7 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o rund ./cmd/rund
+RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o rook ./cmd/rook
 
 # ============================================================================
 # Stage 2: Runtime image
@@ -24,31 +24,31 @@ RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o rund ./cmd/rund
 FROM ubuntu:${UBUNTU_VERSION}
 ARG BUILD_TYPE
 
-LABEL org.opencontainers.image.title="rund"
+LABEL org.opencontainers.image.title="rook"
 LABEL org.opencontainers.image.description="Unified runtime for AI models (${BUILD_TYPE})"
 
-RUN useradd -m -s /bin/bash rund
+RUN useradd -m -s /bin/bash rook
 
-COPY --from=go-builder /build/rund /usr/local/bin/rund
+COPY --from=go-builder /build/rook /usr/local/bin/rook
 
 # copy pre-built backend binaries (built outside Docker with install-backends.sh)
-COPY .rund/backends/ /opt/rund/backends/
+COPY .rook/backends/ /opt/rook/backends/
 
-COPY rund.default.yaml /home/rund/config/rund.yaml
-COPY jsonschema/rund.v1.schema.json /opt/rund/jsonschema/rund.v1.schema.json
+COPY rook.default.yaml /home/rook/config/rook.yaml
+COPY jsonschema/rook.v1.schema.json /opt/rook/jsonschema/rook.v1.schema.json
 
-RUN mkdir -p /home/rund/models /home/rund/config && \
-    chown -R rund:rund /home/rund /opt/rund
+RUN mkdir -p /home/rook/models /home/rook/config && \
+    chown -R rook:rook /home/rook /opt/rook
 
-USER rund
-WORKDIR /home/rund
+USER rook
+WORKDIR /home/rook
 
 EXPOSE 8080 50051
 
 ENTRYPOINT ["/bin/sh", "-c"]
-CMD ["rund \
-    --config /home/rund/config/rund.yaml \
-    --schema /opt/rund/jsonschema/rund.v1.schema.json \
-    --llama-bin /opt/rund/backends/llama-${BUILD_TYPE}/llama-server \
-    --whisper-bin /opt/rund/backends/whisper-${BUILD_TYPE}/whisper-server \
-    --piper-bin /opt/rund/backends/piper-cpu/piper"]
+CMD ["rook \
+    --config /home/rook/config/rook.yaml \
+    --schema /opt/rook/jsonschema/rook.v1.schema.json \
+    --llama-bin /opt/rook/backends/llama-${BUILD_TYPE}/llama-server \
+    --whisper-bin /opt/rook/backends/whisper-${BUILD_TYPE}/whisper-server \
+    --piper-bin /opt/rook/backends/piper-cpu/piper"]

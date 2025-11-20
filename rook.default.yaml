@@ -1,0 +1,66 @@
+# Default configuration for rook
+# This is a minimal configuration that allows rook to start successfully.
+#
+# For production use, mount your own configuration file:
+#   docker run -v $(pwd)/rook.yaml:/home/rook/config/rook.yaml ...
+#
+# TODO: add link - Full documentation:
+
+version: "1"
+
+# Models that rook will fetch and make available locally
+#
+# Models are downloaded automatically from the specified source on first run.
+# Each model must have:
+#   - type: llm, stt, or tts
+#   - backend: llama.cpp, whisper.cpp, piper, etc.
+#   - source: where to download the model from
+#
+# Example LLM (language model):
+#   llama-cpp-qwen2.5-1.5b-instruct:
+#     type: llm
+#     backend: llama.cpp
+#     source:
+#       huggingface:
+#         repo: Qwen/Qwen2.5-1.5B-Instruct-GGUF
+#         include: ["qwen2.5-1.5b-instruct-q4_k_m.gguf"]
+#
+# Example STT (Speech-to-Text):
+#   whisper-cpp-small:
+#     type: stt
+#     backend: whisper.cpp
+#     source:
+#       huggingface:
+#         repo: ggerganov/whisper.cpp
+#         include: ["ggml-small.bin"]
+#     tags: [multilingual, streaming]
+#
+# Example TTS (Text-to-Speech):
+#   piper-en-us-amy:
+#     type: tts
+#     backend: piper
+#     source:
+#       huggingface:
+#         repo: rhasspy/piper-voices
+#         include: ["en/en_US/amy/low/*"]
+#     tags: [english, us, low-quality]
+models: {}
+
+# Services exposed by rook and the models backing each one
+#
+# Each service can have multiple models. The first model in the list
+# will be used by default, unless specified otherwise in the API request.
+#
+# Available services:
+#   - llm: Language model inference
+#   - stt: Speech-to-text transcription
+#   - tts: Text-to-speech synthesis
+services:
+  llm:
+    models: []
+
+  stt:
+    models: []
+
+  tts:
+    models: []

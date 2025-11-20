@@ -1,29 +1,29 @@
 <pre>
-██████╗ ██╗   ██╗███╗   ██╗██████╗
-██╔══██╗██║   ██║████╗  ██║██╔══██╗
-██████╔╝██║   ██║██╔██╗ ██║██║  ██║
-██╔══██╗██║   ██║██║╚██╗██║██║  ██║
-██║  ██║╚██████╔╝██║ ╚████║██████╔╝
-╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═══╝╚═════╝
+██████╗  ██████╗  ██████╗ ██╗  ██╗
+██╔══██╗██╔═══██╗██╔═══██╗██║ ██╔╝
+██████╔╝██║   ██║██║   ██║█████╔╝
+██╔══██╗██║   ██║██║   ██║██╔═██╗
+██║  ██║╚██████╔╝╚██████╔╝██║  ██╗
+╚═╝  ╚═╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═╝
 </pre>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/rund/ci.yaml?style=plastic)](https://github.com/ju4n97/rund/actions/workflows/ci.yaml)
-[![Release](https://img.shields.io/github/actions/workflow/status/ju4n97/rund/release.yaml?label=release&style=plastic)](https://github.com/ju4n97/rund/actions/workflows/release.yaml)
-[![Version](https://img.shields.io/github/v/release/ju4n97/rund?include_prereleases&style=plastic)](https://github.com/ju4n97/rund/releases)
-[![Go Report Card](https://goreportcard.com/badge/github.com/ju4n97/rund?style=plastic)](https://goreportcard.com/report/github.com/ju4n97/rund)
-[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?style=plastic)](https://pkg.go.dev/github.com/ju4n97/rund/rund-go)
+[![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/rook/ci.yaml?style=plastic)](https://github.com/ju4n97/rook/actions/workflows/ci.yaml)
+[![Release](https://img.shields.io/github/actions/workflow/status/ju4n97/rook/release.yaml?label=release&style=plastic)](https://github.com/ju4n97/rook/actions/workflows/release.yaml)
+[![Version](https://img.shields.io/github/v/release/ju4n97/rook?include_prereleases&style=plastic)](https://github.com/ju4n97/rook/releases)
+[![Go Report Card](https://goreportcard.com/badge/github.com/ju4n97/rook?style=plastic)](https://goreportcard.com/report/github.com/ju4n97/rook)
+[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?style=plastic)](https://pkg.go.dev/github.com/ju4n97/rook/rook-go)
 
 > [!IMPORTANT]
 > In development. Certain parts may not work yet. The API design is driven by production voice assistant use cases I currently have, but built for general-purpose AI applications.
 
-`rund` is a small, straightforward runtime that serves local LLMs, speech, and vision models through a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, CLI tools, background services, and other AI applications that need a simplified abstraction layer over local models.
+`rook` is a small, straightforward runtime that serves local LLMs, speech, and vision models through a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, CLI tools, background services, and other AI applications that need a simplified abstraction layer over local models.
 
 ## Quick start
 
 ### CPU
 
 ```bash
-docker run -d -p 8080:8080 -p 50051:50051 --name rund ghcr.io/ju4n97/rund:latest-cpu
+docker run -d -p 8080:8080 -p 50051:50051 --name rook ghcr.io/ju4n97/rook:latest-cpu
 ```
 
 ### NVIDIA GPU
@@ -31,7 +31,7 @@ docker run -d -p 8080:8080 -p 50051:50051 --name rund ghcr.io/ju4n97/rund:latest
 Requires [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html).
 
 ```bash
-docker run -d -p 8080:8080 -p 50051:50051 --gpus all --name rund ghcr.io/ju4n97/rund:latest-cuda
+docker run -d -p 8080:8080 -p 50051:50051 --gpus all --name rook ghcr.io/ju4n97/rook:latest-cuda
 ```
 
 ### Verify installation
@@ -48,21 +48,21 @@ To use your own models or customize configuration, mount local directories:
 docker run -d \
   -p 8080:8080 \
   -p 50051:50051 \
-  -v $(pwd)/rund.yaml:/home/rund/config/rund.yaml \
-  -v $(pwd)/models:/home/rund/models \  
-  --name rund \
-  ghcr.io/ju4n97/rund:latest
+  -v $(pwd)/rook.yaml:/home/rook/config/rook.yaml \
+  -v $(pwd)/models:/home/rook/models \
+  --name rook \
+  ghcr.io/ju4n97/rook:latest
 ```
 
 ## Configuration
 
-rund uses a `rund.yaml` file to define which models to download and which services to expose. Models are downloaded automatically from the specified source on the first run.
+rook uses a `rook.yaml` file to define which models to download and which services to expose. Models are downloaded automatically from the specified source on the first run.
 
 ```yaml
-# rund.yaml
+# rook.yaml
 version: "1"
 
-# Models that rund will fetch and make available locally
+# Models that rook will fetch and make available locally
 models:
     llama-cpp-qwen2.5-1.5b-instruct:
         type: llm
@@ -90,7 +90,7 @@ models:
                 include: ["es/es_AR/daniela/high/*"]
         tags: [spanish, argentina, high-quality]
 
-# Services exposed by rund and the models backing each one
+# Services exposed by rook and the models backing each one
 services:
     llm:
         models: [llama-cpp-qwen2.5-1.5b-instruct]
@@ -102,35 +102,41 @@ services:
 
 ### Environment variables
 
-| Variable                 | Description                               |
-| ------------------------ | ----------------------------------------- |
-| `RUND_SERVER_HTTP_PORT` | HTTP server port                          |
-| `RUND_SERVER_GRPC_PORT` | gRPC server port                          |
-| `RUND_MODELS_PATH`      | Path to models directory                  |
-| `RUND_CONFIG_PATH`      | Path to config file (`rund.yaml`)        |
+| Variable                | Description                       |
+| ----------------------- | --------------------------------- |
+| `ROOK_SERVER_HTTP_PORT` | HTTP server port                  |
+| `ROOK_SERVER_GRPC_PORT` | gRPC server port                  |
+| `ROOK_MODELS_PATH`      | Path to models directory          |
+| `ROOK_CONFIG_PATH`      | Path to config file (`rook.yaml`) |
 
 ## Examples
 
 Working demos can be found in the [examples](examples) directory.
 
-### Go SDK examples
+### [`rook-go`](https://pkg.go.dev/github.com/ju4n97/rook/rook-go) examples
 
-- [Basic completion](examples/go-basic-completion): Simple LLM inference
-- [Streaming response](examples/go-streaming-response): Real-time token streaming
-- [Multi-turn conversation](examples/go-multi-turn-conversation) - Stateful chat
-- [Speech-to-Text](examples/go-speech-to-text): Audio transcription
-- [Text-to-Speech](examples/go-text-to-speech): Audio synthesis
-- [Voice assistant pipeline](examples/go-voice-assistant-pipeline): Complete STT -> LLM -> TTS flow
+- [go-sdk-completion](examples/go-sdk-completion): Basic chat completion
+- [go-sdk-streaming](examples/go-sdk-streaming): Streaming chat completion
 
 ## Supported backends
 
-### 🟡 Experimental
+### LLM
 
-| Type    | Backend                                                 | Source                                       | License | Notes                                     |
-| ------- | ------------------------------------------------------- | -------------------------------------------- | ------- | ----------------------------------------- |
-| **LLM** | [llama.cpp](https://github.com/ggml-org/llama.cpp)      | [`backends/llamacpp`](backends/llamacpp)     | MIT     | Qwen, Mistral, Llama, Phi, DeepSeek, etc. |
-| **STT** | [whisper.cpp](https://github.com/ggerganov/whisper.cpp) | [`backends/whispercpp`](backends/whispercpp) | MIT     | All Whisper variants (tiny to large-v3)   |
-| **TTS** | [Piper](https://github.com/rhasspy/piper)               | [`backends/piper`](backends/piper)           | MIT     | 200+ voices across 50+ languages          |
+| Backend       | Source                               | License | Runtime   | Status          |
+| ------------- | ------------------------------------ | ------- | --------- | --------------- |
+| **llama.cpp** | [`backends/llama`](./backends/llama) | MIT     | CPU, CUDA | 🟡 Experimental |
+
+### STT
+
+| Backend         | Source                                   | License | Runtime   | Status          |
+| --------------- | ---------------------------------------- | ------- | --------- | --------------- |
+| **whisper.cpp** | [`backends/whisper`](./backends/whisper) | MIT     | CPU, CUDA | 🟡 Experimental |
+
+### TTS
+
+| Backend   | Source                               | License | Runtime | Status          |
+| --------- | ------------------------------------ | ------- | ------- | --------------- |
+| **Piper** | [`backends/piper`](./backends/piper) | MIT     | CPU     | 🟡 Experimental |
 
 ## Roadmap
 
@@ -165,7 +171,7 @@ Planned backends for future releases:
 
 ```bash
 git clone
-cd rund
+cd rook
 
 task install
 # Install backends (this may take several minutes the first time)

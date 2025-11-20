@@ -13,9 +13,9 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/ju4n97/rund/internal/backend"
-	"github.com/ju4n97/rund/internal/model"
-	inferencev1 "github.com/ju4n97/rund/internal/pb/inference/v1"
+	"github.com/ju4n97/rook/internal/backend"
+	"github.com/ju4n97/rook/internal/model"
+	inferencev1 "github.com/ju4n97/rook/internal/pb/inference/v1"
 )
 
 // InferenceServer implements inferencev1.InferenceServiceServer.

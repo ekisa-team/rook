@@ -3,7 +3,7 @@ package model
 import (
 	"time"
 
-	"github.com/ju4n97/rund/internal/config"
+	"github.com/ju4n97/rook/internal/config"
 )
 
 // Type is the type of a model.

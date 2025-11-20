@@ -6,15 +6,15 @@ import (
 	"runtime"
 	"strconv"
 
-	"github.com/ju4n97/rund/internal/envvar"
+	"github.com/ju4n97/rook/internal/envvar"
 )
 
 // DefaultHTTPPort returns the default HTTP port.
 // Precedence:
-// 1. RUND_SERVER_HTTP_PORT environment variable.
+// 1. ROOK_SERVER_HTTP_PORT environment variable.
 // 2. 8080.
 func DefaultHTTPPort() int {
-	if p := os.Getenv(envvar.RundServerHTTPPort); p != "" {
+	if p := os.Getenv(envvar.RookServerHTTPPort); p != "" {
 		value, err := strconv.ParseInt(p, 10, 32)
 		if err == nil {
 			return int(value)
@@ -26,10 +26,10 @@ func DefaultHTTPPort() int {
 
 // DefaultGRPCPort returns the default gRPC port.
 // Precedence:
-// 1. RUND_SERVER_GRPC_PORT environment variable.
+// 1. ROOK_SERVER_GRPC_PORT environment variable.
 // 2. 50051.
 func DefaultGRPCPort() int {
-	if p := os.Getenv(envvar.RundServerGRPCPort); p != "" {
+	if p := os.Getenv(envvar.RookServerGRPCPort); p != "" {
 		value, err := strconv.ParseInt(p, 10, 32)
 		if err == nil {
 			return int(value)
@@ -39,42 +39,42 @@ func DefaultGRPCPort() int {
 	return 50051
 }
 
-// DefaultConfigPath returns the default path for RUND config directory.
+// DefaultConfigPath returns the default path for rook config directory.
 func DefaultConfigPath() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return filepath.Join(".", "rund", "config")
+		return filepath.Join(".", "rook", "config")
 	}
 
 	switch runtime.GOOS {
 	case "windows":
-		return filepath.Join(home, "AppData", "Roaming", "rund")
+		return filepath.Join(home, "AppData", "Roaming", "rook")
 	case "darwin":
-		return filepath.Join(home, "Library", "Application Support", "rund")
+		return filepath.Join(home, "Library", "Application Support", "rook")
 	default: // Linux, BSD, etc.
 		if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
-			return filepath.Join(xdg, "rund")
+			return filepath.Join(xdg, "rook")
 		}
-		return filepath.Join(home, ".config", "rund")
+		return filepath.Join(home, ".config", "rook")
 	}
 }
 
-// DefaultModelsPath returns the default path for RUND models directory.
+// DefaultModelsPath returns the default path for rook models directory.
 func DefaultModelsPath() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return filepath.Join(".", "rund", "models")
+		return filepath.Join(".", "rook", "models")
 	}
 
 	switch runtime.GOOS {
 	case "windows":
-		return filepath.Join(home, "AppData", "Local", "rund", "models")
+		return filepath.Join(home, "AppData", "Local", "rook", "models")
 	case "darwin":
-		return filepath.Join(home, "Library", "Caches", "rund", "models")
+		return filepath.Join(home, "Library", "Caches", "rook", "models")
 	default: // Linux, BSD, etc.
 		if xdg := os.Getenv("XDG_CACHE_HOME"); xdg != "" {
-			return filepath.Join(xdg, "rund", "models")
+			return filepath.Join(xdg, "rook", "models")
 		}
-		return filepath.Join(home, ".cache", "rund", "models")
+		return filepath.Join(home, ".cache", "rook", "models")
 	}
 }
