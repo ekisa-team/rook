@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+API_URL="http://localhost:8080/v1/chat/completions/stream"
+
+curl -N -sS -X POST "$API_URL" \
+  -H "Content-Type: application/json" \
+  -H "Accept: text/event-stream" \
+  -d '{
+    "model_id": "qwen2.5-1.5b-instruct-q4_k_m",
+    "messages": [
+      { "role": "system", "content": "You are a helpful assistant." },
+      { "role": "user", "content": "Count from one to ten in Spanish" }
+    ],
+    "parameters": {
+      "temperature": 0.3      
+    }
+  }'

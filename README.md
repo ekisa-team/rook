@@ -7,11 +7,11 @@
 ╚═╝  ╚═╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═╝
 </pre>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/rook/ci.yaml?style=plastic)](https://github.com/ju4n97/rook/actions/workflows/ci.yaml)
-[![Release](https://img.shields.io/github/actions/workflow/status/ju4n97/rook/release.yaml?label=release&style=plastic)](https://github.com/ju4n97/rook/actions/workflows/release.yaml)
-[![Version](https://img.shields.io/github/v/release/ju4n97/rook?include_prereleases&style=plastic)](https://github.com/ju4n97/rook/releases)
-[![Go Report Card](https://goreportcard.com/badge/github.com/ju4n97/rook?style=plastic)](https://goreportcard.com/report/github.com/ju4n97/rook)
-[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c?style=plastic)](https://pkg.go.dev/github.com/ju4n97/rook/rook-go)
+[![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/rook/ci.yaml)](https://github.com/ju4n97/rook/actions/workflows/ci.yaml)
+[![Release](https://img.shields.io/github/actions/workflow/status/ju4n97/rook/release.yaml?label=release)](https://github.com/ju4n97/rook/actions/workflows/release.yaml)
+[![Version](https://img.shields.io/github/v/release/ju4n97/rook?include_prereleases)](https://github.com/ju4n97/rook/releases)
+[![Go Report Card](https://goreportcard.com/badge/github.com/ju4n97/rook)](https://goreportcard.com/report/github.com/ju4n97/rook)
+[![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c)](https://pkg.go.dev/github.com/ju4n97/rook/rook-go)
 
 > [!IMPORTANT]
 > In development. Certain parts may not work yet. The API design is driven by production voice assistant use cases I currently have, but built for general-purpose AI applications.
@@ -113,10 +113,15 @@ services:
 
 Working demos can be found in the [examples](examples) directory.
 
+### HTTP (raw API)
+
+- [http-completion.sh](examples/http-completion): Basic chat completion via cURL
+- [http-completion-stream.sh](examples/http-completion-stream): Server-sent events (SSE) streaming chat completion via cURL
+
 ### [`rook-go`](https://pkg.go.dev/github.com/ju4n97/rook/rook-go) examples
 
-- [go-sdk-completion](examples/go-sdk-completion): Basic chat completion
-- [go-sdk-streaming](examples/go-sdk-streaming): Streaming chat completion
+- [go-sdk-completion](examples/go-sdk-completion): Basic chat completion via `rook-go`
+- [go-sdk-completion-stream](examples/go-sdk-completion-stream): Streaming chat completion via `rook-go`
 
 ## Supported backends
 

@@ -20,8 +20,8 @@ func main() {
 	ctx := context.Background()
 
 	messages := []openai.Message{
-		{Role: openai.RoleSystem, Content: "You are a helpful assistant. Keep your answers very short."},
-		{Role: openai.RoleUser, Content: "Why do some insects glow at night?"},
+		{Role: openai.RoleSystem, Content: "You are a helpful assistant."},
+		{Role: openai.RoleUser, Content: "Tell me a random useful fact."},
 	}
 
 	resp, err := client.Chat.Complete(ctx, messages,
