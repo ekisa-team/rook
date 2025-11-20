@@ -9,10 +9,34 @@ import (
 	"github.com/ju4n97/rook/internal/envvar"
 )
 
+// DefaultHTTPHost returns the default HTTP host.
+// Precedence:
+// 1. ROOK_SERVER_HTTP_HOST environment variable.
+// 2. 127.0.0.1
+func DefaultHTTPHost() string {
+	if h := os.Getenv(envvar.RookServerHTTPHost); h != "" {
+		return h
+	}
+
+	return "127.0.0.1"
+}
+
+// DefaultGRPCHost returns the default gRPC host.
+// Precedence:
+// 1. ROOK_SERVER_GRPC_HOST environment variable.
+// 2. 127.0.0.1
+func DefaultGRPCHost() string {
+	if h := os.Getenv(envvar.RookServerGRPCHost); h != "" {
+		return h
+	}
+
+	return "127.0.0.1"
+}
+
 // DefaultHTTPPort returns the default HTTP port.
 // Precedence:
 // 1. ROOK_SERVER_HTTP_PORT environment variable.
-// 2. 8080.
+// 2. 8080
 func DefaultHTTPPort() int {
 	if p := os.Getenv(envvar.RookServerHTTPPort); p != "" {
 		value, err := strconv.ParseInt(p, 10, 32)
@@ -27,7 +51,7 @@ func DefaultHTTPPort() int {
 // DefaultGRPCPort returns the default gRPC port.
 // Precedence:
 // 1. ROOK_SERVER_GRPC_PORT environment variable.
-// 2. 50051.
+// 2. 50051
 func DefaultGRPCPort() int {
 	if p := os.Getenv(envvar.RookServerGRPCPort); p != "" {
 		value, err := strconv.ParseInt(p, 10, 32)

@@ -135,8 +135,8 @@ func runHTTPServer(ctx context.Context, server *http.Server) error {
 
 	slog.Info("Server starting",
 		"protocol", "HTTP",
-		"address", server.Addr,
-		"docs_v1", fmt.Sprintf("%s/v1/docs", server.Addr),
+		"address", fmt.Sprintf("http://%s", server.Addr),
+		"docs_v1", fmt.Sprintf("http://%s/v1/docs", server.Addr),
 	)
 
 	if err := server.ListenAndServe(); err != http.ErrServerClosed {
@@ -184,7 +184,7 @@ func runGRPCServer(ctx context.Context, server *grpc.Server, host string, port i
 
 	slog.Info("Server starting",
 		"protocol", "gRPC",
-		"address", addr,
+		"address", fmt.Sprintf("http://%s:%d", host, port),
 	)
 
 	if err := server.Serve(listener); err != nil {
@@ -352,8 +352,8 @@ func run(ctx context.Context, cfg *CLIConfig) error {
 func main() {
 	cfg := &CLIConfig{}
 
-	flag.StringVar(&cfg.HTTPHost, "http-host", "127.0.0.1", "HTTP host to bind to")
-	flag.StringVar(&cfg.GRPCHost, "grpc-host", "127.0.0.1", "gRPC host to bind to")
+	flag.StringVar(&cfg.HTTPHost, "http-host", config.DefaultHTTPHost(), "HTTP host to bind to")
+	flag.StringVar(&cfg.GRPCHost, "grpc-host", config.DefaultGRPCHost(), "gRPC host to bind to")
 	flag.IntVar(&cfg.HTTPPort, "http-port", config.DefaultHTTPPort(), "HTTP port to listen on")
 	flag.IntVar(&cfg.GRPCPort, "grpc-port", config.DefaultGRPCPort(), "gRPC port to listen on")
 	flag.StringVar(&cfg.ConfigPath, "config", path.Join(config.DefaultConfigPath(), "rook.yaml"), "Path to config file")

@@ -1,8 +1,11 @@
 package envvar
 
 const (
-	// RookEnv is the environment variable used to determine the environment.
-	RookEnv = "ROOK_ENV"
+	// RookServerHTTPHost is the environment variable used to determine the HTTP host.
+	RookServerHTTPHost = "ROOK_SERVER_HTTP_HOST"
+
+	// RookServerGRPCHost is the environment variable used to determine the gRPC host.
+	RookServerGRPCHost = "ROOK_SERVER_GRPC_HOST"
 
 	// RookServerHTTPPort is the environment variable used to determine the HTTP port.
 	RookServerHTTPPort = "ROOK_SERVER_HTTP_PORT"

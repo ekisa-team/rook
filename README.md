@@ -1,11 +1,4 @@
-<pre>
-██████╗  ██████╗  ██████╗ ██╗  ██╗
-██╔══██╗██╔═══██╗██╔═══██╗██║ ██╔╝
-██████╔╝██║   ██║██║   ██║█████╔╝
-██╔══██╗██║   ██║██║   ██║██╔═██╗
-██║  ██║╚██████╔╝╚██████╔╝██║  ██╗
-╚═╝  ╚═╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═╝
-</pre>
+# ♖ Rook
 
 [![CI](https://img.shields.io/github/actions/workflow/status/ju4n97/rook/ci.yaml)](https://github.com/ju4n97/rook/actions/workflows/ci.yaml)
 [![Release](https://img.shields.io/github/actions/workflow/status/ju4n97/rook/release.yaml?label=release)](https://github.com/ju4n97/rook/actions/workflows/release.yaml)
@@ -16,7 +9,7 @@
 > [!IMPORTANT]
 > In development. Certain parts may not work yet. The API design is driven by production voice assistant use cases I currently have, but built for general-purpose AI applications.
 
-`rook` is a small, straightforward runtime that serves local LLMs, speech, and vision models through a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, CLI tools, background services, and other AI applications that need a simplified abstraction layer over local models.
+Rook is a small, straightforward runtime that serves local LLMs, speech, and vision models through a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, CLI tools, background services, and other AI applications that need a simplified abstraction layer over local models.
 
 ## Quick start
 
@@ -56,7 +49,7 @@ docker run -d \
 
 ## Configuration
 
-rook uses a `rook.yaml` file to define which models to download and which services to expose. Models are downloaded automatically from the specified source on the first run.
+Rook uses a `rook.yaml` file to define which models to download and which services to expose. Models are downloaded automatically from the specified source on the first run.
 
 ```yaml
 # rook.yaml
@@ -104,6 +97,8 @@ services:
 
 | Variable                | Description                       |
 | ----------------------- | --------------------------------- |
+| `ROK_SERVER_HTTP_HOST`  | HTTP server host                  |
+| `ROK_SERVER_GRPC_HOST`  | gRPC server host                  |
 | `ROOK_SERVER_HTTP_PORT` | HTTP server port                  |
 | `ROOK_SERVER_GRPC_PORT` | gRPC server port                  |
 | `ROOK_MODELS_PATH`      | Path to models directory          |
