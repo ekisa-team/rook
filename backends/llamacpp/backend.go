@@ -232,13 +232,29 @@ func (b *Backend) doStreamRequest(ctx context.Context, jsonData []byte) (*http.R
 	return httpResp, nil
 }
 
-// streamResponse processes the streaming response from llama.cpp.
+// streamResponse consumes the SSE output from llama.cpp and emits
+// structured CompletionChunk messages.
+//
+// llama.cpp sends JSON lines prefixed with "data:". Regular lines contain
+// incremental text. A final line includes a finish_reason. The literal
+// "[DONE]" marks the end of the stream.
+//
+// Rook maps these events to protobuf types:
+//   - ChunkData: incremental output
+//   - ChunkComplete: end of stream with metadata
+//   - ChunkError: error information
+//
+// This removes the need for string checks against "[DONE]" and provides
+// a consistent event shape for callers.
 func (b *Backend) streamResponse(ctx context.Context, httpResp *http.Response, model string, chunksCh chan<- *rookv1.CompletionChunk) {
 	defer close(chunksCh)
 	defer httpResp.Body.Close()
 
 	reader := bufio.NewReader(httpResp.Body)
 	start := time.Now()
+
+	var extractedFinishReason string
+	var extractedUsage *rookv1.Usage
 
 	for {
 		select {
@@ -270,10 +286,13 @@ func (b *Backend) streamResponse(ctx context.Context, httpResp *http.Response, m
 		}
 
 		data := bytes.TrimPrefix(line, []byte("data: "))
+
 		if bytes.Equal(data, []byte("[DONE]")) {
 			chunksCh <- &rookv1.CompletionChunk{
 				Chunk: &rookv1.CompletionChunk_Complete{
 					Complete: &rookv1.ChunkComplete{
+						FinishReason: extractedFinishReason,
+						Usage:        extractedUsage,
 						Metadata: &rookv1.Metadata{
 							Backend:         backendName,
 							Model:           model,
@@ -286,34 +305,46 @@ func (b *Backend) streamResponse(ctx context.Context, httpResp *http.Response, m
 			return
 		}
 
-		var chunkData rookv1.ChunkData
-		if err := json.Unmarshal(data, &chunkData); err != nil {
+		var rawChunk struct {
+			rookv1.ChunkData
+			Timings *struct {
+				CacheN     int32 `json:"cache_n"`
+				PromptN    int32 `json:"prompt_n"`
+				PredictedN int32 `json:"predicted_n"`
+			} `json:"timings"`
+		}
+
+		if err := json.Unmarshal(data, &rawChunk); err != nil {
 			continue
 		}
 
-		if chunkData.Content != "" || chunkData.Role != "" {
+		// extract finish_reason from choices
+		if len(rawChunk.Choices) > 0 && rawChunk.Choices[0].FinishReason != "" {
+			extractedFinishReason = rawChunk.Choices[0].FinishReason
+		}
+
+		// extract usage from timings
+		if rawChunk.Timings != nil {
+			promptTokens := rawChunk.Timings.CacheN + rawChunk.Timings.PromptN
+
+			extractedUsage = &rookv1.Usage{
+				PromptTokens:     promptTokens,
+				CompletionTokens: rawChunk.Timings.PredictedN,
+				TotalTokens:      promptTokens + rawChunk.Timings.PredictedN,
+			}
+		}
+
+		hasContent := len(rawChunk.Choices) > 0 &&
+			rawChunk.Choices[0].Delta != nil &&
+			(rawChunk.Choices[0].Delta.Content != "" || rawChunk.Choices[0].Delta.Role != "")
+
+		if hasContent {
 			chunksCh <- &rookv1.CompletionChunk{
 				Chunk: &rookv1.CompletionChunk_Data{
-					Data: &chunkData,
+					Data: &rawChunk.ChunkData,
 				},
 			}
 		}
 
-		if chunkData.FinishReason != "" {
-			chunksCh <- &rookv1.CompletionChunk{
-				Chunk: &rookv1.CompletionChunk_Complete{
-					Complete: &rookv1.ChunkComplete{
-						FinishReason: chunkData.FinishReason,
-						Metadata: &rookv1.Metadata{
-							Backend:         backendName,
-							Model:           model,
-							Timestamp:       timestamppb.New(start),
-							DurationSeconds: time.Since(start).Seconds(),
-						},
-					},
-				},
-			}
-			return
-		}
 	}
 }

@@ -2,11 +2,13 @@ package http
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/sse"
+	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	"github.com/ju4n97/rook/internal/backend"
@@ -167,15 +169,32 @@ func (h *LLMHandler) handleCompleteStream(ctx context.Context, input *Completion
 		return
 	}
 
+	marshaler := protojson.MarshalOptions{
+		UseProtoNames:   true,  // use proto field names (snake_case)
+		EmitUnpopulated: false, // don't send zero values
+	}
+
 	for chunk := range chunksCh {
-		if errChunk, ok := chunk.Chunk.(*rookv1.CompletionChunk_Error); ok {
-			send.Data(map[string]any{"error": errChunk.Error.Message})
+		// marshal the entire chunk with proper JSON field names
+		jsonBytes, err := marshaler.Marshal(chunk)
+		if err != nil {
+			send.Data(map[string]any{"error": "failed to marshal chunk: " + err.Error()})
 			return
 		}
 
-		send.Data(chunk)
+		// unmarshal back to map for SSE sending
+		var chunkMap map[string]any
+		if err := json.Unmarshal(jsonBytes, &chunkMap); err != nil {
+			send.Data(map[string]any{"error": "failed to process chunk: " + err.Error()})
+			return
+		}
 
-		if _, ok := chunk.Chunk.(*rookv1.CompletionChunk_Complete); ok {
+		send.Data(chunkMap)
+
+		if _, isComplete := chunk.Chunk.(*rookv1.CompletionChunk_Complete); isComplete {
+			return
+		}
+		if _, isError := chunk.Chunk.(*rookv1.CompletionChunk_Error); isError {
 			return
 		}
 	}

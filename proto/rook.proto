@@ -197,19 +197,33 @@ message ChunkData {
   // Model generating this content.
   string model = 4;
 
-  // Index of the choice this chunk belongs to.
-  int32 index = 5;
+  // System fingerprint for reproducibility tracking.
+  string system_fingerprint = 5;
+
+  // Completion choices (usually one).
+  repeated ChunkChoice choices = 6;
+}
+
+// ChunkChoice represents a single streaming choice.
+message ChunkChoice {
+  // Index of this choice.
+  int32 index = 1;
 
   // Incremental content delta.
-  string content = 6;
-
-  // Role for this content chunk, if this is the first chunk.
-  // Typically "assistant" or empty for subsequent chunks.
-  string role = 7;
+  ChunkDelta delta = 2;
 
   // Finish reason if this is the final content chunk.
   // Empty string if generation continues.
-  string finish_reason = 8;
+  string finish_reason = 3;
+}
+
+// ChunkDelta contains the incremental content changes.
+message ChunkDelta {
+  // Role for this content chunk, if this is the first chunk.
+  string role = 1;
+
+  // Incremental content text.
+  string content = 2;
 }
 
 // ChunkComplete signals the end of a streaming completion.

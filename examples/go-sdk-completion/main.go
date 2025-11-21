@@ -1,3 +1,16 @@
+// Package main demonstrates non-streaming chat completion using Rook.
+//
+// This example shows how to:
+//   - Connect to a Rook server
+//   - Send a single completion request
+//   - Receive the full response at once
+//   - Access usage statistics and metadata
+//
+// Non-streaming is ideal for:
+//   - Batch processing
+//   - API integrations where you need the complete response
+//   - Cases where latency is not critical
+
 package main
 
 import (
@@ -21,7 +34,7 @@ func main() {
 
 	messages := []*rookv1.Message{
 		{Role: "system", Content: "You are a helpful assistant."},
-		{Role: "user", Content: "Tell me a random useful fact."},
+		{Role: "user", Content: "Tell me a short, random, useful fact."},
 	}
 
 	resp, err := client.Chat.Complete(ctx, messages,
@@ -33,7 +46,17 @@ func main() {
 		log.Fatal(err)
 	}
 
+	// print the response
 	fmt.Println(resp.Choices[0].Message.Content)
-	fmt.Printf(" - Used %d tokens\n", resp.Usage.TotalTokens)
-	fmt.Printf(" - Request took %f seconds\n", resp.Metadata.DurationSeconds)
+	fmt.Println()
+
+	// print usage statistics
+	fmt.Printf("Token Usage:\n")
+	fmt.Printf("   Input:  %d tokens\n", resp.Usage.PromptTokens)
+	fmt.Printf("   Output: %d tokens\n", resp.Usage.CompletionTokens)
+	fmt.Printf("   Total:  %d tokens\n", resp.Usage.TotalTokens)
+	fmt.Println()
+	fmt.Printf("Total duration (request + inference): %.3f seconds\n", resp.Metadata.DurationSeconds)
+	fmt.Printf("Backend:  %s\n", resp.Metadata.Backend)
+	fmt.Printf("Model:    %s\n", resp.Metadata.Model)
 }
