@@ -1,90 +1,118 @@
 package http
 
-// import (
-// 	"context"
-// 	"errors"
-// 	"io"
-// 	"log/slog"
-// 	"net/http"
-// 	"strings"
+import (
+	"context"
+	"fmt"
+	"net/http"
 
-// 	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2"
+	"google.golang.org/protobuf/types/known/structpb"
 
-// 	"github.com/ju4n97/rook/backends/piper"
-// 	"github.com/ju4n97/rook/internal/backend"
-// 	"github.com/ju4n97/rook/internal/model"
-// 	"github.com/ju4n97/rook/internal/service"
-// )
+	"github.com/ju4n97/rook/internal/backend"
+	"github.com/ju4n97/rook/internal/model"
+	rookv1 "github.com/ju4n97/rook/rook-api/rook/v1"
+)
 
-// type (
-// 	// SynthesizeRequestDTO is the request body for the Synthesize operation.
-// 	SynthesizeRequestDTO struct {
-// 		Parameters map[string]any `json:"parameters,omitempty"`
-// 		ModelID    string         `json:"model_id" minLength:"1"`
-// 		Text       string         `json:"text" maxLength:"4096" minLength:"1"`
-// 	}
-// )
+type (
+	// SynthesisDTO is the DTO for the complete operation.
+	SynthesisDTO struct {
+		Model   string               `json:"model" required:"true" doc:"Model identifier as defined in rook.yaml"`
+		Text    string               `json:"text" required:"true" doc:"Text to synthesize"`
+		Options *SynthesisOptionsDTO `json:"options,omitempty" doc:"Optional backend-specific generation parameters"`
+	}
 
-// type (
-// 	// SynthesizeInput is the input for the Synthesize operation.
-// 	SynthesizeInput struct {
-// 		Body SynthesizeRequestDTO
-// 	}
-// )
+	// SynthesisOptionsDTO is the DTO for the complete options.
+	SynthesisOptionsDTO struct {
+		Parameters map[string]any `json:"parameters,omitempty" doc:"Backend-specific parameters"`
+	}
+)
 
-// // TTSHandler handles HTTP requests for TTS.
-// type TTSHandler struct {
-// 	service *service.TTS
-// }
+// toProtoRequest converts the SynthesisDTO to a protobuf request (rookv1.SynthesisRequest).
+func (dto *SynthesisDTO) toProtoSynthesisRequest() (*rookv1.SynthesisRequest, error) {
+	req := &rookv1.SynthesisRequest{
+		Model: dto.Model,
+		Text:  dto.Text,
+	}
 
-// // NewTTSHandler creates a new TTSHandler instance.
-// func NewTTSHandler(api huma.API, svc *service.TTS) *TTSHandler {
-// 	h := &TTSHandler{service: svc}
+	if dto.Options != nil && len(dto.Options.Parameters) > 0 {
+		paramsStruct, err := structpb.NewStruct(dto.Options.Parameters)
+		if err != nil {
+			return nil, fmt.Errorf("failed to create structpb: %w", err)
+		}
 
-// 	huma.Register(api, huma.Operation{
-// 		OperationID:   "synthesize",
-// 		Method:        "POST",
-// 		Path:          "/tts",
-// 		Summary:       "Synthesize speech from a text",
-// 		Tags:          []string{"tts"},
-// 		DefaultStatus: http.StatusOK,
-// 	}, h.handleSynthesize)
+		req.Options = &rookv1.SynthesisOptions{
+			Parameters: paramsStruct,
+		}
+	}
 
-// 	return h
-// }
+	return req, nil
+}
 
-// // handleSynthesize handles the synthesize operation.
-// func (h *TTSHandler) handleSynthesize(ctx context.Context, input *SynthesizeInput) (*huma.StreamResponse, error) {
-// 	provider := piper.BackendName
+type (
+	// SynthesisInput is the huma input for the Synthesis operation.
+	SynthesisInput struct {
+		Body SynthesisDTO
+	}
 
-// 	resp, err := h.service.Synthesize(
-// 		ctx,
-// 		provider,
-// 		input.Body.ModelID,
-// 		&backend.Request{
-// 			Input:      strings.NewReader(input.Body.Text),
-// 			Parameters: input.Body.Parameters,
-// 		},
-// 	)
-// 	if err != nil {
-// 		if errors.Is(err, model.ErrNotFound) {
-// 			return nil, huma.Error404NotFound("model not found", err)
-// 		}
-// 		return nil, huma.Error500InternalServerError("failed to synthesize", err)
-// 	}
+	// SynthesisOutput is the huma output for the Synthesis operation.
+	SynthesisOutput struct {
+		Body *rookv1.SynthesisResponse
+	}
+)
 
-// 	return &huma.StreamResponse{
-// 		Body: func(ctx huma.Context) {
-// 			ctx.SetHeader("Content-Type", "audio/wav")
+// TTSHandler handles HTTP requests for TTS.
+type TTSHandler struct {
+	backends *backend.Registry
+	models   *model.Registry
+}
 
-// 			writer := ctx.BodyWriter()
-// 			if _, err := io.Copy(writer, resp.Output); err != nil {
-// 				slog.Error("Failed to copy response body", "error", err)
-// 			}
+// NewTTSHandler creates a new TTSHandler instance.
+func NewTTSHandler(api huma.API, backends *backend.Registry, models *model.Registry) *TTSHandler {
+	h := &TTSHandler{
+		backends: backends,
+		models:   models,
+	}
 
-// 			if f, ok := writer.(http.Flusher); ok {
-// 				f.Flush()
-// 			}
-// 		},
-// 	}, nil
-// }
+	huma.Register(api, huma.Operation{
+		OperationID:   "synthesize",
+		Method:        "POST",
+		Path:          "/audio/speech",
+		Summary:       "Synthesize text to speech",
+		Tags:          []string{"tts"},
+		DefaultStatus: http.StatusOK,
+	}, h.handleSynthesize)
+
+	return h
+}
+
+// handleSynthesize handles the synthesize operation.
+func (h *TTSHandler) handleSynthesize(ctx context.Context, input *SynthesisInput) (*SynthesisOutput, error) {
+	protoReq, err := input.Body.toProtoSynthesisRequest()
+	if err != nil {
+		return nil, huma.Error400BadRequest("invalid parameters: " + err.Error())
+	}
+
+	modelReq, ok := h.models.Get(protoReq.Model)
+	if !ok {
+		return nil, huma.Error404NotFound("model not found", nil)
+	}
+
+	backendReq, ok := h.backends.Get(modelReq.Config.Backend)
+	if !ok {
+		return nil, huma.Error404NotFound("backend not found", nil)
+	}
+
+	ttsBackend, ok := backendReq.(backend.TTSBackend)
+	if !ok {
+		return nil, huma.Error405MethodNotAllowed("backend does not support TTS", nil)
+	}
+
+	protoReq.Model = modelReq.Path
+
+	resp, err := ttsBackend.Synthesize(ctx, protoReq)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("failed to synthesize", err)
+	}
+
+	return &SynthesisOutput{Body: resp}, nil
+}

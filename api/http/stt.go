@@ -1,117 +1,124 @@
 package http
 
-// import (
-// 	"bytes"
-// 	"context"
-// 	"encoding/json"
-// 	"errors"
-// 	"io"
-// 	"net/http"
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
 
-// 	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2"
+	"google.golang.org/protobuf/types/known/structpb"
 
-// 	"github.com/ju4n97/rook/backends/whisper"
-// 	"github.com/ju4n97/rook/internal/backend"
-// 	"github.com/ju4n97/rook/internal/model"
-// 	"github.com/ju4n97/rook/internal/service"
-// )
+	"github.com/ju4n97/rook/internal/backend"
+	"github.com/ju4n97/rook/internal/model"
+	rookv1 "github.com/ju4n97/rook/rook-api/rook/v1"
+)
 
-// type (
-// 	// TranscribeRequestDTO is the request body for the Transcribe operation.
-// 	TranscribeRequestDTO struct {
-// 		AudioFile  huma.FormFile `contentType:"audio/*,application/octet-stream" form:"file" required:"true"`
-// 		ModelID    string        `form:"model_id" minLength:"1" required:"true"`
-// 		Parameters string        `form:"parameters"` // JSON-encoded optional parameters
-// 	}
+type (
+	// TranscriptionDTO is the DTO for the complete operation.
+	TranscriptionDTO struct {
+		Model     string                   `json:"model" required:"true" doc:"Model identifier as defined in rook.yaml"`
+		AudioFile huma.FormFile            `contentType:"audio/*,application/octet-stream" form:"audio_file" required:"true" doc:"Audio file to transcribe"`
+		Options   *TranscriptionOptionsDTO `json:"options,omitempty" doc:"Optional backend-specific generation parameters"`
+	}
 
-// 	// TranscribeResponseDTO is the response body for the Transcribe operation.
-// 	TranscribeResponseDTO struct {
-// 		Metadata *backend.ResponseMetadata `json:"metadata,omitempty"`
-// 		Text     string                    `json:"text"`
-// 	}
-// )
+	// TranscriptionOptionsDTO is the DTO for the complete options.
+	TranscriptionOptionsDTO struct {
+		Parameters map[string]any `json:"parameters,omitempty" doc:"Backend-specific parameters"`
+	}
+)
 
-// type (
-// 	// TranscribeInput is the huma input for the Transcribe operation.
-// 	TranscribeInput struct {
-// 		RawBody huma.MultipartFormFiles[TranscribeRequestDTO]
-// 	}
+// toProtoTranscriptionRequest converts the TranscriptionDTO to a protobuf request (rookv1.TranscriptionRequest).
+func (dto *TranscriptionDTO) toProtoTranscriptionRequest() (*rookv1.TranscriptionRequest, error) {
+	audioBytes, err := io.ReadAll(dto.AudioFile)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("failed to read audio file", err)
+	}
 
-// 	// TranscribeOutput is the huma output for the Transcribe operation.
-// 	TranscribeOutput struct {
-// 		Body TranscribeResponseDTO
-// 	}
-// )
+	req := &rookv1.TranscriptionRequest{
+		Model: dto.Model,
+		Audio: audioBytes,
+	}
 
-// // STTHandler handles HTTP requests for STT.
-// type STTHandler struct {
-// 	service *service.STT
-// }
+	if dto.Options != nil && len(dto.Options.Parameters) > 0 {
+		paramsStruct, err := structpb.NewStruct(dto.Options.Parameters)
+		if err != nil {
+			return nil, fmt.Errorf("failed to create structpb: %w", err)
+		}
 
-// // NewSTTHandler creates a new STTHandler instance.
-// func NewSTTHandler(api huma.API, svc *service.STT) *STTHandler {
-// 	h := &STTHandler{service: svc}
+		req.Options = &rookv1.TranscriptionOptions{
+			Parameters: paramsStruct,
+		}
+	}
 
-// 	huma.Register(api, huma.Operation{
-// 		OperationID:   "transcribe",
-// 		Method:        "POST",
-// 		Path:          "/stt",
-// 		Summary:       "Transcribe speech from an audio file",
-// 		Tags:          []string{"stt"},
-// 		DefaultStatus: http.StatusOK,
-// 	}, h.handleTranscribe)
+	return req, nil
+}
 
-// 	return h
-// }
+type (
+	// TranscriptionInput is the huma input for the Transcription operation.
+	TranscriptionInput struct {
+		Body TranscriptionDTO
+	}
 
-// // handleTranscribe handles the transcribe operation.
-// func (h *STTHandler) handleTranscribe(ctx context.Context, input *TranscribeInput) (*TranscribeOutput, error) {
-// 	formData := input.RawBody.Data()
-// 	audioFile := formData.AudioFile
+	// TranscriptionOutput is the huma output for the Transcription operation.
+	TranscriptionOutput struct {
+		Body *rookv1.TranscriptionResponse
+	}
+)
 
-// 	if !audioFile.IsSet {
-// 		return nil, huma.Error400BadRequest("audio file is required", nil)
-// 	}
+// STTHandler handles HTTP requests for STT.
+type STTHandler struct {
+	backends *backend.Registry
+	models   *model.Registry
+}
 
-// 	audioBytes, err := io.ReadAll(audioFile)
-// 	if err != nil {
-// 		return nil, huma.Error500InternalServerError("failed to read audio file", err)
-// 	}
+// NewSTTHandler creates a new STTHandler instance.
+func NewSTTHandler(api huma.API, backends *backend.Registry, models *model.Registry) *STTHandler {
+	h := &STTHandler{
+		backends: backends,
+		models:   models,
+	}
 
-// 	var parameters map[string]any
-// 	if formData.Parameters != "" {
-// 		if err := json.Unmarshal([]byte(formData.Parameters), &parameters); err != nil {
-// 			return nil, huma.Error400BadRequest("invalid parameters JSON", err)
-// 		}
-// 	}
+	huma.Register(api, huma.Operation{
+		OperationID:   "transcribe",
+		Method:        "POST",
+		Path:          "/audio/transcriptions",
+		Summary:       "Transcribe audio to text",
+		Tags:          []string{"stt"},
+		DefaultStatus: http.StatusOK,
+	}, h.handleTranscribe)
 
-// 	provider := whisper.BackendName
+	return h
+}
 
-// 	resp, err := h.service.Transcribe(
-// 		ctx,
-// 		provider,
-// 		formData.ModelID,
-// 		&backend.Request{
-// 			Input:      bytes.NewReader(audioBytes),
-// 			Parameters: parameters,
-// 		},
-// 	)
-// 	if err != nil {
-// 		if errors.Is(err, model.ErrNotFound) {
-// 			return nil, huma.Error404NotFound("model not found", err)
-// 		}
-// 		return nil, huma.Error500InternalServerError("failed to transcribe", err)
-// 	}
+// handleTranscribe handles the transcribe operation.
+func (h *STTHandler) handleTranscribe(ctx context.Context, input *TranscriptionInput) (*TranscriptionOutput, error) {
+	protoReq, err := input.Body.toProtoTranscriptionRequest()
+	if err != nil {
+		return nil, huma.Error400BadRequest("invalid parameters: " + err.Error())
+	}
 
-// 	transcribedBytes, err := io.ReadAll(resp.Output)
-// 	if err != nil {
-// 		return nil, huma.Error500InternalServerError("failed to read model output", err)
-// 	}
+	modelReq, ok := h.models.Get(protoReq.Model)
+	if !ok {
+		return nil, huma.Error404NotFound("model not found", nil)
+	}
 
-// 	return &TranscribeOutput{
-// 		Body: TranscribeResponseDTO{
-// 			Text:     string(transcribedBytes),
-// 			Metadata: resp.Metadata,
-// 		},
-// 	}, nil
-// }
+	backendReq, ok := h.backends.Get(modelReq.Config.Backend)
+	if !ok {
+		return nil, huma.Error404NotFound("backend not found", nil)
+	}
+
+	sttBackend, ok := backendReq.(backend.STTBackend)
+	if !ok {
+		return nil, huma.Error405MethodNotAllowed("backend does not support STT", nil)
+	}
+
+	protoReq.Model = modelReq.Path
+
+	resp, err := sttBackend.Transcribe(ctx, protoReq)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("failed to transcribe", err)
+	}
+
+	return &TranscriptionOutput{Body: resp}, nil
+}

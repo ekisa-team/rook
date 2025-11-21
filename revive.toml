@@ -3,7 +3,7 @@ severity = "warning"
 confidence = 0.8
 errorCode = 1
 warningCode = 0
-exclude = ["vendor/...", "third_party/...", "pb/..."]
+exclude = ["vendor/...", "third_party/...", "rook-api/..."]
 
 # Require documentation when disabling linter directives
 [directive.specify-disable-reason]

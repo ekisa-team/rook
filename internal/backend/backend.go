@@ -2,59 +2,32 @@ package backend
 
 import (
 	"context"
-	"io"
-	"time"
+
+	rookv1 "github.com/ju4n97/rook/rook-api/rook/v1"
 )
 
-// Backend defines the core interface for all inference backends.
+// Backend defines the interface for inference backends.
 type Backend interface {
-	// Name returns the backend identifier.
-	Provider() string
-
-	// Infer executes inference and returns complete result.
-	Infer(ctx context.Context, req *Request) (*Response, error)
-
-	// Close cleans up resources.
+	Name() string
 	Close() error
 }
 
-// StreamingBackend is an optional interface for backends that support streaming.
-type StreamingBackend interface {
+// LLMBackend defines the interface for language model backends.
+type LLMBackend interface {
 	Backend
-
-	// InferStream executes inference and streams results as they're produced.
-	InferStream(ctx context.Context, req *Request) (<-chan StreamChunk, error)
+	Complete(ctx context.Context, req *rookv1.CompletionRequest) (*rookv1.CompletionResponse, error)
+	CompleteStream(ctx context.Context, req *rookv1.CompletionRequest) (<-chan *rookv1.CompletionChunk, error)
 }
 
-// Request encapsulates all parameters for an inference call.
-type Request struct {
-	Input      io.Reader
-	Parameters map[string]any
-	ModelPath  string
+// STTBackend defines the interface for speech-to-text backends.
+type STTBackend interface {
+	Backend
+	Transcribe(ctx context.Context, req *rookv1.TranscriptionRequest) (*rookv1.TranscriptionResponse, error)
+	TranscribeStream(ctx context.Context, audioStream <-chan *rookv1.AudioChunk) (*rookv1.TranscriptionResponse, error)
 }
 
-// Response contains the result of an inference operation.
-type Response struct {
-	// Output is the raw output data.
-	Output io.Reader
-
-	// Metadata contains backend-specific information.
-	Metadata *ResponseMetadata
-}
-
-// ResponseMetadata contains metadata about the response.
-type ResponseMetadata struct {
-	Timestamp       time.Time      `json:"timestamp"`
-	BackendSpecific map[string]any `json:"backend_specific,omitempty"`
-	Provider        string         `json:"provider"`
-	Model           string         `json:"model"`
-	DurationSeconds float64        `json:"inference_time_seconds"`
-	OutputSizeBytes int64          `json:"output_size_bytes"`
-}
-
-// StreamChunk represents a single chunk in a streaming response.
-type StreamChunk struct {
-	Error error  `json:"error,omitempty"`
-	Data  []byte `json:"data,omitempty"`
-	Done  bool   `json:"done,omitempty"`
+// TTSBackend defines the interface for text-to-speech backends.
+type TTSBackend interface {
+	Backend
+	Synthesize(ctx context.Context, req *rookv1.SynthesisRequest) (*rookv1.SynthesisResponse, error)
 }

@@ -1,0 +1,319 @@
+package llamacpp
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"maps"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/ju4n97/rook/internal/backend"
+	rookv1 "github.com/ju4n97/rook/rook-api/rook/v1"
+	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+const (
+	// backendName identifies this backend implementation.
+	backendName = "llama.cpp"
+
+	// defaultTimeout for HTTP requests to llama.cpp server.
+	defaultTimeout = 5 * time.Minute
+)
+
+// Config contains configuration for the llama.cpp backend.
+type Config struct {
+	// BinPath is the path to the llama.cpp server binary.
+	BinPath string
+
+	// Port is the HTTP port for the llama.cpp server.
+	Port int
+
+	// Timeout for HTTP requests to the server.
+	Timeout time.Duration
+}
+
+// Backend implements backend.StreamingBackend for llama.cpp.
+type Backend struct {
+	serverManager *backend.ServerManager
+	client        *http.Client
+	binPath       string
+	port          int
+}
+
+// NewBackend creates a new llama.cpp backend instance.
+func NewBackend(cfg *Config, serverManager *backend.ServerManager) (*Backend, error) {
+	timeout := cfg.Timeout
+	if timeout == 0 {
+		timeout = defaultTimeout
+	}
+
+	return &Backend{
+		binPath:       cfg.BinPath,
+		port:          cfg.Port,
+		serverManager: serverManager,
+		client:        &http.Client{Timeout: timeout},
+	}, nil
+}
+
+// Close shuts down the llama.cpp server.
+func (b *Backend) Close() error {
+	return b.serverManager.StopServer(backendName, b.port)
+}
+
+// Name returns the backend identifier.
+func (b *Backend) Name() string {
+	return backendName
+}
+
+// Complete constructs and sends a completion request to the llama.cpp server.
+func (b *Backend) Complete(ctx context.Context, req *rookv1.CompletionRequest) (*rookv1.CompletionResponse, error) {
+	if err := b.ensureServerRunning(req.Model); err != nil {
+		return nil, err
+	}
+
+	reqBody, err := b.buildRequestBody(req, false)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build request: %w", err)
+	}
+
+	jsonData, err := json.Marshal(reqBody)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal request: %w", err)
+	}
+
+	start := time.Now()
+	respBody, err := b.doRequest(ctx, jsonData)
+	if err != nil {
+		return nil, fmt.Errorf("request failed: %w", err)
+	}
+	defer respBody.Body.Close()
+
+	var resp rookv1.CompletionResponse
+	if err := json.NewDecoder(respBody.Body).Decode(&resp); err != nil {
+		return nil, fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	resp.Metadata = &rookv1.Metadata{
+		Backend:         backendName,
+		Model:           req.Model,
+		Timestamp:       timestamppb.New(start),
+		DurationSeconds: time.Since(start).Seconds(),
+	}
+
+	return &resp, nil
+}
+
+// CompleteStream sends a streaming completion request to the llama.cpp server.
+func (b *Backend) CompleteStream(ctx context.Context, req *rookv1.CompletionRequest) (<-chan *rookv1.CompletionChunk, error) {
+	if err := b.ensureServerRunning(req.Model); err != nil {
+		return nil, err
+	}
+
+	reqBody, err := b.buildRequestBody(req, true)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build request: %w", err)
+	}
+
+	jsonData, err := json.Marshal(reqBody)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal request: %w", err)
+	}
+
+	httpResp, err := b.doStreamRequest(ctx, jsonData)
+	if err != nil {
+		return nil, fmt.Errorf("streaming request failed: %w", err)
+	}
+
+	chunksCh := make(chan *rookv1.CompletionChunk, 10)
+	go b.streamResponse(ctx, httpResp, req.Model, chunksCh)
+
+	return chunksCh, nil
+}
+
+// ensureServerRunning starts the llama.cpp server if not already running.
+func (b *Backend) ensureServerRunning(modelPath string) error {
+	return b.serverManager.StartServer(backend.ServerConfig{
+		Name:       backendName,
+		BinPath:    b.binPath,
+		Port:       b.port,
+		HealthPath: "/health",
+		Args: []string{
+			"--model", modelPath,
+			"--host", "127.0.0.1",
+			"--port", strconv.Itoa(b.port),
+		},
+	})
+}
+
+// buildRequest constructs an OpenAI-compatible request for llama.cpp.
+func (b *Backend) buildRequestBody(req *rookv1.CompletionRequest, stream bool) (map[string]any, error) {
+	llamaReq := map[string]any{
+		"model":  req.Model,
+		"stream": stream,
+	}
+
+	messages := make([]map[string]any, len(req.Messages))
+	for i, msg := range req.Messages {
+		m := map[string]any{
+			"role":    msg.Role,
+			"content": msg.Content,
+		}
+		if msg.Name != "" {
+			m["name"] = msg.Name
+		}
+		messages[i] = m
+	}
+	llamaReq["messages"] = messages
+
+	if req.Options != nil && req.Options.Parameters != nil {
+		params := req.Options.Parameters.AsMap()
+		maps.Copy(llamaReq, params)
+	}
+
+	return llamaReq, nil
+}
+
+// doRequest executes a non-streaming HTTP request.
+func (b *Backend) doRequest(ctx context.Context, jsonData []byte) (*http.Response, error) {
+	httpReq, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
+		fmt.Sprintf("http://localhost:%d/v1/chat/completions", b.port),
+		bytes.NewReader(jsonData),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create HTTP request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+
+	httpResp, err := b.client.Do(httpReq)
+	if err != nil {
+		return nil, fmt.Errorf("HTTP request failed: %w", err)
+	}
+
+	if httpResp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(httpResp.Body)
+		return nil, fmt.Errorf("llama.cpp error (status %d): %s", httpResp.StatusCode, body)
+	}
+
+	return httpResp, nil
+}
+
+// doStreamRequest initiates a streaming HTTP request.
+func (b *Backend) doStreamRequest(ctx context.Context, jsonData []byte) (*http.Response, error) {
+	httpReq, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
+		fmt.Sprintf("http://localhost:%d/v1/chat/completions", b.port),
+		bytes.NewReader(jsonData),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create HTTP request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("Accept", "text/event-stream")
+
+	httpResp, err := b.client.Do(httpReq)
+	if err != nil {
+		return nil, fmt.Errorf("HTTP request failed: %w", err)
+	}
+
+	if httpResp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(httpResp.Body)
+		httpResp.Body.Close()
+		return nil, fmt.Errorf("llama.cpp error (status %d): %s", httpResp.StatusCode, body)
+	}
+
+	return httpResp, nil
+}
+
+// streamResponse processes the streaming response from llama.cpp.
+func (b *Backend) streamResponse(ctx context.Context, httpResp *http.Response, model string, chunksCh chan<- *rookv1.CompletionChunk) {
+	defer close(chunksCh)
+	defer httpResp.Body.Close()
+
+	reader := bufio.NewReader(httpResp.Body)
+	start := time.Now()
+
+	for {
+		select {
+		case <-ctx.Done():
+			chunksCh <- &rookv1.CompletionChunk{
+				Chunk: &rookv1.CompletionChunk_Error{
+					Error: &rookv1.ChunkError{Message: ctx.Err().Error()},
+				},
+			}
+			return
+		default:
+		}
+
+		line, err := reader.ReadBytes('\n')
+		if err != nil {
+			if err != io.EOF {
+				chunksCh <- &rookv1.CompletionChunk{
+					Chunk: &rookv1.CompletionChunk_Error{
+						Error: &rookv1.ChunkError{Message: fmt.Sprintf("read error: %v", err)},
+					},
+				}
+			}
+			return
+		}
+
+		line = bytes.TrimSpace(line)
+		if len(line) == 0 || !bytes.HasPrefix(line, []byte("data: ")) {
+			continue
+		}
+
+		data := bytes.TrimPrefix(line, []byte("data: "))
+		if bytes.Equal(data, []byte("[DONE]")) {
+			chunksCh <- &rookv1.CompletionChunk{
+				Chunk: &rookv1.CompletionChunk_Complete{
+					Complete: &rookv1.ChunkComplete{
+						Metadata: &rookv1.Metadata{
+							Backend:         backendName,
+							Model:           model,
+							Timestamp:       timestamppb.New(start),
+							DurationSeconds: time.Since(start).Seconds(),
+						},
+					},
+				},
+			}
+			return
+		}
+
+		var chunkData rookv1.ChunkData
+		if err := json.Unmarshal(data, &chunkData); err != nil {
+			continue
+		}
+
+		if chunkData.Content != "" || chunkData.Role != "" {
+			chunksCh <- &rookv1.CompletionChunk{
+				Chunk: &rookv1.CompletionChunk_Data{
+					Data: &chunkData,
+				},
+			}
+		}
+
+		if chunkData.FinishReason != "" {
+			chunksCh <- &rookv1.CompletionChunk{
+				Chunk: &rookv1.CompletionChunk_Complete{
+					Complete: &rookv1.ChunkComplete{
+						FinishReason: chunkData.FinishReason,
+						Metadata: &rookv1.Metadata{
+							Backend:         backendName,
+							Model:           model,
+							Timestamp:       timestamppb.New(start),
+							DurationSeconds: time.Since(start).Seconds(),
+						},
+					},
+				},
+			}
+			return
+		}
+	}
+}

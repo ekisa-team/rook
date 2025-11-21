@@ -2,157 +2,135 @@ package chat
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
 
-	"github.com/google/uuid"
+	rookv1 "github.com/ju4n97/rook/rook-api/rook/v1"
 	"github.com/ju4n97/rook/rook-go/backend"
 	"google.golang.org/protobuf/types/known/structpb"
-
-	"github.com/ju4n97/rook/rook-schema/openai"
-	inferencev1 "github.com/ju4n97/rook/rook-schema/pb/inference/v1"
 )
 
 // Service provides access to language model completions.
-// Use this service for text generation, conversations, and function calling.
 type Service struct {
-	client inferencev1.InferenceServiceClient
+	client rookv1.LLMServiceClient
 }
 
-// NewService creates a new ChatService instance.
-func NewService(client inferencev1.InferenceServiceClient) *Service {
-	return &Service{
-		client: client,
-	}
+// NewService creates a new chat service.
+func NewService(client rookv1.LLMServiceClient) *Service {
+	return &Service{client: client}
 }
 
 // Complete creates a chat completion.
-func (s *Service) Complete(ctx context.Context, messages []openai.Message, opts ...backend.RequestOption) (*openai.CompletionResponse, error) {
-	req := &backend.RequestOptions{}
+//
+// Example:
+//
+//	resp, err := client.Chat.Complete(ctx,
+//	    []rookv1.Message{
+//	        {Role: "system", Content: "You are helpful."},
+//	        {Role: "user", Content: "Tell me a random useful fact."},
+//	    },
+//	    backend.WithModel("llama-cpp-qwen2.5-1.5b-instruct"),
+//	    backend.WithParameter("temperature", 0.7),
+//	)
+func (s *Service) Complete(ctx context.Context, messages []*rookv1.Message, opts ...backend.RequestOption) (*rookv1.CompletionResponse, error) {
+	if len(messages) == 0 {
+		return nil, errors.New("messages are required")
+	}
+
+	options := &backend.RequestOptions{
+		Parameters: map[string]any{},
+	}
 
 	for _, opt := range opts {
-		opt(req)
+		opt(options)
 	}
 
-	if err := validateRequest(req, messages); err != nil {
-		return nil, err
+	if options.Model == "" {
+		return nil, errors.New("model is required (use backend.WithModel)")
 	}
 
-	pbReq, err := s.buildRequest(req, messages)
+	req := &rookv1.CompletionRequest{
+		Model:    options.Model,
+		Messages: messages,
+	}
+
+	paramsStruct, err := structpb.NewStruct(options.Parameters)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create struct: %w", err)
+	}
+
+	req.Options = &rookv1.CompletionOptions{
+		Parameters: paramsStruct,
+	}
+
+	resp, err := s.client.Complete(ctx, req)
 	if err != nil {
 		return nil, err
 	}
 
-	pbResp, err := s.client.Infer(ctx, pbReq)
-	if err != nil {
-		return nil, fmt.Errorf("chat completion failed: %w", err)
-	}
-
-	return s.parseResponse(pbResp, req.Model)
+	return resp, nil
 }
 
 // Stream creates a streaming chat completion.
-func (s *Service) Stream(ctx context.Context, messages []openai.Message, opts ...backend.RequestOption) (*Stream, error) {
-	req := &backend.RequestOptions{}
+//
+// Example:
+//
+//	stream, err := client.Chat.Stream(ctx,
+//	    []rookv1.Message{
+//	        {Role: "user", Content: "Count to 10"},
+//	    },
+//	    backend.WithModel("llama-cpp-qwen2.5-1.5b-instruct"),
+//	)
+//	if err != nil {
+//	    return err
+//	}
+//	defer stream.Close()
+//
+//	for {
+//	    chunk, err := stream.Recv()
+//	    if err == io.EOF {
+//	        break
+//	    }
+//	    if err != nil {
+//	        return err
+//	    }
+//	    // Handle chunk
+//	}
+func (s *Service) Stream(ctx context.Context, messages []*rookv1.Message, opts ...backend.RequestOption) (*Stream, error) {
+	if len(messages) == 0 {
+		return nil, errors.New("messages are required")
+	}
+
+	options := &backend.RequestOptions{
+		Parameters: map[string]any{},
+	}
 
 	for _, opt := range opts {
-		opt(req)
+		opt(options)
 	}
 
-	req.Parameters["stream"] = true
-
-	if err := validateRequest(req, messages); err != nil {
-		return nil, err
+	if options.Model == "" {
+		return nil, errors.New("model is required (use backend.WithModel)")
 	}
 
-	pbReq, err := s.buildRequest(req, messages)
+	req := &rookv1.CompletionRequest{
+		Model:    options.Model,
+		Messages: messages,
+	}
+
+	paramsStruct, err := structpb.NewStruct(options.Parameters)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create struct: %w", err)
+	}
+
+	req.Options = &rookv1.CompletionOptions{
+		Parameters: paramsStruct,
+	}
+
+	stream, err := s.client.CompleteStream(ctx, req)
 	if err != nil {
 		return nil, err
 	}
 
-	grpcStream, err := s.client.InferStream(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create stream: %w", err)
-	}
-
-	if err := grpcStream.Send(pbReq); err != nil {
-		return nil, fmt.Errorf("failed to send request: %w", err)
-	}
-
-	if err := grpcStream.CloseSend(); err != nil {
-		return nil, fmt.Errorf("failed to close send: %w", err)
-	}
-
-	return &Stream{
-		stream: grpcStream,
-		model:  req.Model,
-	}, nil
-}
-
-// validateRequest checks if the request options and messages are valid.
-func validateRequest(req *backend.RequestOptions, messages []openai.Message) error {
-	if len(messages) == 0 {
-		return errors.New("messages are required")
-	}
-	if req == nil {
-		return errors.New("request is required")
-	}
-	if req.Backend == "" {
-		return errors.New("backend is required")
-	}
-	if req.Model == "" {
-		return errors.New("model is required")
-	}
-
-	return nil
-}
-
-// buildRequest converts CompletionRequest to protobuf.
-func (s *Service) buildRequest(req *backend.RequestOptions, messages []openai.Message) (*inferencev1.InferenceRequest, error) {
-	messagesJSON, err := json.Marshal(messages)
-	if err != nil {
-		return nil, fmt.Errorf("failed to marshal messages: %w", err)
-	}
-
-	req.Parameters["messages"] = string(messagesJSON)
-
-	pbParams, err := structpb.NewStruct(req.Parameters)
-	if err != nil {
-		return nil, fmt.Errorf("failed to build parameters: %w", err)
-	}
-
-	return &inferencev1.InferenceRequest{
-		Provider:   string(req.Backend),
-		ModelId:    req.Model,
-		Parameters: pbParams,
-		Input:      []byte{},
-	}, nil
-}
-
-// parseResponse converts protobuf response to CompletionResponse.
-func (s *Service) parseResponse(pbResp *inferencev1.InferenceResponse, model string) (*openai.CompletionResponse, error) {
-	return &openai.CompletionResponse{
-		ID:      uuid.NewString(),
-		Object:  "chat.completion",
-		Created: time.Now().Unix(),
-		Model:   model,
-		Choices: []openai.CompletionChoice{
-			{
-				Index: 0,
-				Message: openai.Message{
-					Role:    openai.RoleAssistant,
-					Content: string(pbResp.Output),
-				},
-				FinishReason: openai.FinishReasonStop,
-			},
-		},
-		Usage: openai.Usage{
-			// TODO: Parse from response metadata
-			PromptTokens:     0,
-			CompletionTokens: 0,
-			TotalTokens:      0,
-		},
-	}, nil
+	return &Stream{stream: stream}, nil
 }

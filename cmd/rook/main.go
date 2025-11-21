@@ -21,18 +21,15 @@ import (
 	"github.com/go-chi/httplog/v3"
 	rookgrpc "github.com/ju4n97/rook/api/grpc"
 	rookhttp "github.com/ju4n97/rook/api/http"
-	"github.com/ju4n97/rook/backends/llama"
-	"github.com/ju4n97/rook/backends/piper"
-	"github.com/ju4n97/rook/backends/whisper"
+	"github.com/ju4n97/rook/backends/llamacpp"
+	"github.com/ju4n97/rook/backends/whispercpp"
 	"github.com/ju4n97/rook/internal/backend"
 	"github.com/ju4n97/rook/internal/config"
 	"github.com/ju4n97/rook/internal/logger"
 	"github.com/ju4n97/rook/internal/model"
-	"github.com/ju4n97/rook/rook-go"
-	inferencev1 "github.com/ju4n97/rook/rook-schema/pb/inference/v1"
+	rookv1 "github.com/ju4n97/rook/rook-api/rook/v1"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/reflection"
 )
 
 // CLIConfig holds the CLI configuration.
@@ -49,7 +46,7 @@ type CLIConfig struct {
 }
 
 // buildHTTPServer creates and configures the HTTP server.
-func buildHTTPServer(cfg *CLIConfig, models *model.Registry) *http.Server {
+func buildHTTPServer(cfg *CLIConfig, backends *backend.Registry, models *model.Registry) *http.Server {
 	router := buildHTTPRouter()
 
 	router.Get("/", func(w http.ResponseWriter, r *http.Request) {
@@ -65,16 +62,9 @@ func buildHTTPServer(cfg *CLIConfig, models *model.Registry) *http.Server {
 		humaCfg.Servers = []*huma.Server{{URL: "/v1"}}
 		api := humachi.New(r, humaCfg)
 
-		grpcAddr := net.JoinHostPort(cfg.GRPCHost, fmt.Sprint(cfg.GRPCPort))
-		rookClient, err := rook.NewClient(grpcAddr)
-		if err != nil {
-			slog.Error("Failed to create rook client for HTTP handlers", "error", err)
-			os.Exit(1)
-		}
-
-		rookhttp.NewLLMHandler(api, rookClient)
-		// rookhttp.NewSTTHandler(api, stt)
-		// rookhttp.NewTTSHandler(api, tts)
+		rookhttp.NewLLMHandler(api, backends, models)
+		rookhttp.NewSTTHandler(api, backends, models)
+		rookhttp.NewTTSHandler(api, backends, models)
 	})
 
 	return &http.Server{
@@ -149,8 +139,8 @@ func runHTTPServer(ctx context.Context, server *http.Server) error {
 }
 
 // buildGRPCServer creates and configures the gRPC server.
-func buildGRPCServer(backends *backend.Registry, models *model.Registry) *grpc.Server {
-	server := grpc.NewServer(
+func buildGRPCServer(cfg *CLIConfig, backends *backend.Registry, models *model.Registry) *grpc.Server {
+	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
 			unaryLoggingInterceptor(),
 		),
@@ -159,11 +149,12 @@ func buildGRPCServer(backends *backend.Registry, models *model.Registry) *grpc.S
 		),
 	)
 
-	inferenceServer := rookgrpc.NewInferenceServer(backends, models)
-	inferencev1.RegisterInferenceServiceServer(server, inferenceServer)
-	reflection.Register(server)
+	rookServer := rookgrpc.NewServer(backends, models)
+	rookv1.RegisterLLMServiceServer(grpcServer, rookServer)
+	rookv1.RegisterSTTServiceServer(grpcServer, rookServer)
+	rookv1.RegisterTTSServiceServer(grpcServer, rookServer)
 
-	return server
+	return grpcServer
 }
 
 // runGRPCServer starts the gRPC server and handles graceful shutdown.
@@ -260,7 +251,7 @@ func streamLoggingInterceptor() grpc.StreamServerInterceptor {
 
 // registerBackends registers all backends with the backend registry.
 func registerBackends(cfg *CLIConfig, backends *backend.Registry, serverManager *backend.ServerManager) error {
-	backendLlama, err := llama.NewBackend(&llama.BackendConfig{
+	backendLlama, err := llamacpp.NewBackend(&llamacpp.Config{
 		BinPath: cfg.LlamaBin,
 		Port:    8100,            // TODO: make configurable
 		Timeout: 2 * time.Minute, // TODO: make configurable
@@ -272,20 +263,16 @@ func registerBackends(cfg *CLIConfig, backends *backend.Registry, serverManager 
 		return fmt.Errorf("failed to register Llama backend: %w", err)
 	}
 
-	backendWhisper, err := whisper.NewBackend(cfg.ConfigPath, serverManager)
+	backendWhisper, err := whispercpp.NewBackend(&whispercpp.Config{
+		BinPath: cfg.WhisperBin,
+		Port:    8200,            // TODO: make configurable
+		Timeout: 5 * time.Minute, // TODO: make configurable
+	}, serverManager)
 	if err != nil {
 		return fmt.Errorf("failed to create Whisper backend: %w", err)
 	}
 	if err := backends.Register(backendWhisper); err != nil {
 		return fmt.Errorf("failed to register Whisper backend: %w", err)
-	}
-
-	backendPiper, err := piper.NewBackend(cfg.PiperBin)
-	if err != nil {
-		return fmt.Errorf("failed to create Piper backend: %w", err)
-	}
-	if err := backends.Register(backendPiper); err != nil {
-		return fmt.Errorf("failed to register Piper backend: %w", err)
 	}
 
 	return nil
@@ -331,8 +318,8 @@ func run(ctx context.Context, cfg *CLIConfig) error {
 		return fmt.Errorf("failed to register backends: %w", err)
 	}
 
-	httpServer := buildHTTPServer(cfg, modelManager.Registry())
-	grpcServer := buildGRPCServer(backends, modelManager.Registry())
+	httpServer := buildHTTPServer(cfg, backends, modelManager.Registry())
+	grpcServer := buildGRPCServer(cfg, backends, modelManager.Registry())
 
 	g, ctx := errgroup.WithContext(ctx)
 

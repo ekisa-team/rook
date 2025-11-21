@@ -48,7 +48,7 @@ func (sm *ServerManager) StartServer(cfg ServerConfig) error {
 
 	key := fmt.Sprintf("%s-%d", cfg.Name, cfg.Port)
 	if _, exists := sm.servers[key]; exists {
-		return nil // Already running
+		return nil // already running
 	}
 
 	if info, err := os.Stat(cfg.BinPath); err != nil || info.IsDir() {
@@ -58,7 +58,7 @@ func (sm *ServerManager) StartServer(cfg ServerConfig) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	cmd := exec.CommandContext(ctx, cfg.BinPath, cfg.Args...)
 
-	// Apply environment variables if provided
+	// apply environment variables if provided
 	if len(cfg.Env) > 0 {
 		env := make([]string, 0, len(cfg.Env))
 		for k, v := range cfg.Env {

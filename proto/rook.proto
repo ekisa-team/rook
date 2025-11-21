@@ -1,0 +1,425 @@
+// Rook API v1
+//
+// Rook provides a unified interface for running local AI models.
+// All services support backend-agnostic parameters through JSON-encoded
+// options.
+
+syntax = "proto3";
+
+package rook.v1;
+
+option go_package = "rook/v1;rookv1";
+option java_multiple_files = true;
+option java_package = "ai.rook.v1";
+option java_outer_classname = "RookProto";
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// ============================================================================
+// Services
+// ============================================================================
+
+// LLMService provides chat completion capabilities using local language models.
+//
+// Supports both streaming and non-streaming inference with OpenAI-compatible
+// message formats and response structures.
+service LLMService {
+  // Complete generates a single completion response for the given messages.
+  //
+  // Returns the complete response once generation is finished, including
+  // full usage statistics and metadata.
+  rpc Complete(CompletionRequest) returns (CompletionResponse);
+
+  // CompleteStream generates a streaming completion response.
+  //
+  // Sends incremental chunks as they are generated, with metadata and usage
+  // information included in the final chunk.
+  rpc CompleteStream(CompletionRequest) returns (stream CompletionChunk);
+}
+
+// STTService provides speech-to-text transcription capabilities.
+//
+// Supports both single-shot transcription of complete audio and streaming
+// transcription of audio chunks.
+service STTService {
+  // Transcribe converts audio to text in a single request.
+  //
+  // The audio should be provided as a complete byte array in a supported
+  // format (determined by the backend).
+  rpc Transcribe(TranscriptionRequest) returns (TranscriptionResponse);
+
+  // TranscribeStream converts streaming audio to text.
+  //
+  // Audio should be sent in chunks with the final chunk marked via the
+  // `last` field. Returns transcription once all chunks are received.
+  rpc TranscribeStream(stream AudioChunk) returns (TranscriptionResponse);
+}
+
+// TTSService provides text-to-speech synthesis capabilities.
+//
+// Converts text input into audio output using local TTS models.
+service TTSService {
+  // Synthesize converts text to audio.
+  //
+  // Returns the complete audio data along with format information.
+  // Audio format depends on the backend (WAV, MP3, etc.).
+  rpc Synthesize(SynthesisRequest) returns (SynthesisResponse);
+}
+
+// ============================================================================
+// LLM Messages
+// ============================================================================
+
+// CompletionRequest initiates a chat completion.
+message CompletionRequest {
+  // Model identifier as defined in rook.yaml.
+  // Example: "llama-cpp-qwen2.5-1.5b-instruct"
+  string model = 1;
+
+  // Conversation messages in chronological order.
+  // Must contain at least one message.
+  repeated Message messages = 2;
+
+  // Optional backend-specific generation parameters.
+  CompletionOptions options = 3;
+}
+
+// Message represents a single message in a conversation.
+message Message {
+  // Role of the message sender.
+  // Standard values: "system", "user", "assistant"
+  // May support additional roles depending on the model.
+  string role = 1;
+
+  // Text content of the message.
+  string content = 2;
+
+  // Optional message identifier or name.
+  // Used for function calling or multi-user scenarios.
+  string name = 3;
+}
+
+// CompletionOptions contains backend-specific generation parameters.
+message CompletionOptions {
+  // Backend-specific parameters as JSON.
+  //
+  // Common parameters include:
+  //   - temperature: Controls randomness (0.0-2.0)
+  //   - max_tokens: Maximum tokens to generate
+  //   - top_p: Nucleus sampling threshold
+  //   - stop: Stop sequences
+  //   - frequency_penalty: Penalize token frequency
+  //   - presence_penalty: Penalize token presence
+  //
+  // Example JSON:
+  //   {"temperature": 0.7, "max_tokens": 150, "top_p": 0.9}
+  google.protobuf.Struct parameters = 1;
+}
+
+// CompletionResponse contains the complete model response.
+message CompletionResponse {
+  // Unique identifier for this completion.
+  string id = 1;
+
+  // Object type, typically "chat.completion".
+  string object = 2;
+
+  // Unix timestamp of when the completion was created.
+  int64 created = 3;
+
+  // Model that generated this completion.
+  string model = 4;
+
+  // Generated completion choices.
+  // Most backends return a single choice at index 0.
+  repeated Choice choices = 5;
+
+  // Token usage statistics for this completion.
+  Usage usage = 6;
+
+  // Metadata about the inference process.
+  Metadata metadata = 7;
+}
+
+// Choice represents a single completion option.
+message Choice {
+  // Index of this choice in the response.
+  // Usually 0 for single-choice completions.
+  int32 index = 1;
+
+  // Generated message content.
+  Message message = 2;
+
+  // Reason why generation stopped.
+  // Values: "stop", "length", "content_filter", "tool_calls", etc.
+  string finish_reason = 3;
+}
+
+// Usage contains token consumption statistics.
+message Usage {
+  // Number of tokens in the input prompt.
+  int32 prompt_tokens = 1;
+
+  // Number of tokens in the generated completion.
+  int32 completion_tokens = 2;
+
+  // Total tokens used (prompt + completion).
+  int32 total_tokens = 3;
+}
+
+// CompletionChunk represents a streaming response element.
+message CompletionChunk {
+  // Type of chunk being sent.
+  oneof chunk {
+    // Incremental content chunk.
+    ChunkData data = 1;
+
+    // Final chunk indicating completion.
+    ChunkComplete complete = 2;
+
+    // Error that occurred during streaming.
+    ChunkError error = 3;
+  }
+}
+
+// ChunkData contains incremental completion content.
+message ChunkData {
+  // Unique identifier for this completion.
+  string id = 1;
+
+  // Object type, typically "chat.completion.chunk".
+  string object = 2;
+
+  // Unix timestamp of when this chunk was created.
+  int64 created = 3;
+
+  // Model generating this content.
+  string model = 4;
+
+  // Index of the choice this chunk belongs to.
+  int32 index = 5;
+
+  // Incremental content delta.
+  string content = 6;
+
+  // Role for this content chunk, if this is the first chunk.
+  // Typically "assistant" or empty for subsequent chunks.
+  string role = 7;
+
+  // Finish reason if this is the final content chunk.
+  // Empty string if generation continues.
+  string finish_reason = 8;
+}
+
+// ChunkComplete signals the end of a streaming completion.
+message ChunkComplete {
+  // Unique identifier for this completion.
+  string id = 1;
+
+  // Reason generation stopped.
+  string finish_reason = 2;
+
+  // Final token usage statistics.
+  Usage usage = 3;
+
+  // Metadata about the inference process.
+  Metadata metadata = 4;
+}
+
+// ChunkError indicates an error during streaming.
+message ChunkError {
+  // Human-readable error message.
+  string message = 1;
+
+  // Optional error code for programmatic handling.
+  string code = 2;
+}
+
+// ============================================================================
+// STT Messages
+// ============================================================================
+
+// TranscriptionRequest initiates audio transcription.
+message TranscriptionRequest {
+  // Model identifier as defined in rook.yaml.
+  // Example: "whisper-cpp-small"
+  string model = 1;
+
+  // Audio data in a backend-supported format.
+  // Common formats: WAV (PCM), MP3, FLAC, OGG
+  // Format detection is usually automatic.
+  bytes audio = 2;
+
+  // Optional backend-specific transcription parameters.
+  TranscriptionOptions options = 3;
+}
+
+// TranscriptionOptions contains backend-specific transcription parameters.
+message TranscriptionOptions {
+  // Backend-specific parameters as JSON.
+  //
+  // Common parameters include:
+  //   - language: ISO 639-1 code (e.g., "en", "es")
+  //   - task: "transcribe" or "translate"
+  //   - temperature: Sampling temperature for audio
+  //   - word_timestamps: Enable word-level timing
+  //   - initial_prompt: Context for the transcription
+  //
+  // Example JSON:
+  //   {"language": "es", "word_timestamps": true}
+  google.protobuf.Struct parameters = 1;
+}
+
+// TranscriptionResponse contains the transcription result.
+message TranscriptionResponse {
+  // Complete transcribed text.
+  string text = 1;
+
+  // Optional time-aligned segments.
+  // Empty if the backend doesn't support segmentation.
+  repeated Segment segments = 2;
+
+  // Detected language (ISO 639-1 code) if available.
+  string language = 3;
+
+  // Transcription confidence score (0.0-1.0) if available.
+  // Zero if the backend doesn't provide confidence.
+  float confidence = 4;
+
+  // Metadata about the transcription process.
+  Metadata metadata = 5;
+}
+
+// Segment represents a time-aligned portion of transcribed text.
+message Segment {
+  // Segment identifier or sequence number.
+  int32 id = 1;
+
+  // Start time in seconds from the beginning of audio.
+  double start = 2;
+
+  // End time in seconds from the beginning of audio.
+  double end = 3;
+
+  // Transcribed text for this segment.
+  string text = 4;
+
+  // Optional token-level timestamps.
+  repeated Token tokens = 5;
+
+  // Confidence score for this segment (0.0-1.0) if available.
+  float confidence = 6;
+}
+
+// Token represents a word or subword with timing information.
+message Token {
+  // Token text (word or subword).
+  string text = 1;
+
+  // Start time in seconds.
+  double start = 2;
+
+  // End time in seconds.
+  double end = 3;
+
+  // Confidence score for this token (0.0-1.0) if available.
+  float confidence = 4;
+}
+
+// AudioChunk represents a piece of streaming audio.
+message AudioChunk {
+  // Audio data segment.
+  // Should maintain consistent format throughout the stream.
+  bytes data = 1;
+
+  // Indicates this is the final chunk in the stream.
+  bool last = 2;
+}
+
+// ============================================================================
+// TTS Messages
+// ============================================================================
+
+// SynthesisRequest initiates text-to-speech synthesis.
+message SynthesisRequest {
+  // Model identifier as defined in rook.yaml.
+  // Example: "piper-es-ar-daniela"
+  string model = 1;
+
+  // Text to synthesize into speech.
+  string text = 2;
+
+  // Optional backend-specific synthesis parameters.
+  SynthesisOptions options = 3;
+}
+
+// SynthesisOptions contains backend-specific synthesis parameters.
+message SynthesisOptions {
+  // Backend-specific parameters as JSON.
+  //
+  // Common parameters include:
+  //   - speed: Speech rate multiplier (e.g., 1.0 = normal, 1.5 = faster)
+  //   - pitch: Pitch adjustment in semitones
+  //   - volume: Volume level (0.0-1.0)
+  //   - sample_rate: Output sample rate in Hz
+  //   - format: Output format hint ("wav", "mp3", etc.)
+  //
+  // Example JSON:
+  //   {"speed": 1.2, "pitch": 0.5}
+  google.protobuf.Struct parameters = 1;
+}
+
+// SynthesisResponse contains the synthesized audio.
+message SynthesisResponse {
+  // Synthesized audio data.
+  bytes audio = 1;
+
+  // Audio format identifier.
+  // Common values: "wav", "mp3", "ogg", "flac"
+  string format = 2;
+
+  // Sample rate in Hz (e.g., 16000, 22050, 44100).
+  int32 sample_rate = 3;
+
+  // Number of audio channels (1 = mono, 2 = stereo).
+  int32 channels = 4;
+
+  // Duration of the audio in seconds.
+  double duration = 5;
+
+  // Metadata about the synthesis process.
+  Metadata metadata = 6;
+}
+
+// ============================================================================
+// Common Messages
+// ============================================================================
+
+// Metadata contains information about the inference process.
+message Metadata {
+  // Backend that processed this request.
+  // Examples: "llama.cpp", "whisper.cpp", "piper"
+  string backend = 1;
+
+  // Full model identifier or path used for inference.
+  string model = 2;
+
+  // Timestamp when inference started.
+  google.protobuf.Timestamp timestamp = 3;
+
+  // Total duration of inference in seconds.
+  // Includes all processing time from request to response.
+  double duration_seconds = 4;
+
+  // Backend-specific diagnostic data as JSON.
+  //
+  // May include:
+  //   - Timing breakdowns (prompt processing, generation, etc.)
+  //   - Hardware utilization (GPU memory, CPU usage)
+  //   - Model configuration details
+  //   - Backend version information
+  //
+  // Structure varies by backend implementation.
+  bytes backend_data = 5;
+}

@@ -1,32 +1,26 @@
 package backend
 
-import "maps"
+import (
+	"maps"
+)
 
-// RequestOptions contains options for a completion request.
+// RequestOptions contains options for inference requests.
 type RequestOptions struct {
-	Backend    BackendType
 	Model      string
 	Parameters map[string]any
 }
 
-// RequestOption configures a completion request.
+// RequestOption configures an inference request.
 type RequestOption func(*RequestOptions)
 
-// WithBackend sets the backend to use.
-func WithBackend(backend BackendType) RequestOption {
-	return func(r *RequestOptions) {
-		r.Backend = backend
-	}
-}
-
-// WithModel sets the model to use.
+// WithModel sets the model to use (model ID from rook.yaml).
 func WithModel(model string) RequestOption {
 	return func(r *RequestOptions) {
 		r.Model = model
 	}
 }
 
-// WithParameter sets a custom parameter for the completion request.
+// WithParameter sets a single parameter.
 func WithParameter(key string, value any) RequestOption {
 	return func(r *RequestOptions) {
 		if r.Parameters == nil {
@@ -36,7 +30,7 @@ func WithParameter(key string, value any) RequestOption {
 	}
 }
 
-// WithParameters sets multiple custom parameters for the completion request.
+// WithParameters sets multiple parameters at once.
 func WithParameters(params map[string]any) RequestOption {
 	return func(r *RequestOptions) {
 		if r.Parameters == nil {

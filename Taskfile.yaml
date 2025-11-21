@@ -131,7 +131,7 @@ tasks:
   fmt:
     desc: Format code
     cmds:
-      - go fmt $(go list ./... | grep -v /vendor/ | grep -v /third_party/ | grep -v /pb/)
+      - go fmt $(go list ./... | grep -v /vendor/ | grep -v /third_party/ | grep -v /rook-api/)
 
   vet:
     desc: Vet code
@@ -146,11 +146,10 @@ tasks:
     desc: Generate Go code from protobuf definitions
     cmds:
       - |
-        mkdir -p rook-schema/pb
         protoc \
           -I proto \
-          --go_out=rook-schema/pb \
-          --go-grpc_out=rook-schema/pb \
+          --go_out=rook-api \
+          --go-grpc_out=rook-api \
           $(find proto -name '*.proto')
       - go mod tidy
 

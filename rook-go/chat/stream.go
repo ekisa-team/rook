@@ -2,27 +2,24 @@ package chat
 
 import (
 	"io"
-	"time"
 
-	"github.com/google/uuid"
-	"github.com/ju4n97/rook/rook-schema/openai"
-	inferencev1 "github.com/ju4n97/rook/rook-schema/pb/inference/v1"
+	rookv1 "github.com/ju4n97/rook/rook-api/rook/v1"
 )
 
 // Stream provides access to streaming completion chunks.
 type Stream struct {
-	stream inferencev1.InferenceService_InferStreamClient
-	model  string
+	stream rookv1.LLMService_CompleteStreamClient
 	closed bool
 }
 
 // Recv receives the next chunk from the stream.
-func (s *Stream) Recv() (*openai.CompletionChunk, error) {
+// Returns io.EOF when the stream is complete.
+func (s *Stream) Recv() (*rookv1.CompletionChunk, error) {
 	if s.closed {
 		return nil, io.EOF
 	}
 
-	pbChunk, err := s.stream.Recv()
+	chunk, err := s.stream.Recv()
 	if err == io.EOF {
 		s.closed = true
 		return nil, io.EOF
@@ -31,22 +28,7 @@ func (s *Stream) Recv() (*openai.CompletionChunk, error) {
 		return nil, err
 	}
 
-	content := string(pbChunk.Data)
-
-	return &openai.CompletionChunk{
-		ID:      uuid.NewString(),
-		Object:  "chat.completion.chunk",
-		Created: time.Now().Unix(),
-		Model:   s.model,
-		Choices: []openai.CompletionChunkChoice{
-			{
-				Index: 0,
-				Delta: openai.MessageDelta{
-					Content: content,
-				},
-			},
-		},
-	}, nil
+	return chunk, nil
 }
 
 // Close closes the stream.
