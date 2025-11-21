@@ -5,6 +5,7 @@ import (
 	"time"
 
 	rookv1 "github.com/ju4n97/rook/rook-api/rook/v1"
+	"github.com/ju4n97/rook/rook-go/audio"
 	"github.com/ju4n97/rook/rook-go/chat"
 
 	"google.golang.org/grpc"
@@ -16,8 +17,8 @@ type Client struct {
 	conn    *grpc.ClientConn
 	timeout time.Duration
 
-	Chat *chat.Service
-	// Audio  *audio.Service
+	Chat  *chat.Service
+	Audio *audio.Service
 	// Models *models.Service
 }
 
@@ -75,11 +76,14 @@ func NewClient(addr string, opts ...ClientOption) (*Client, error) {
 	}
 
 	llmClient := rookv1.NewLLMServiceClient(conn)
+	sttClient := rookv1.NewSTTServiceClient(conn)
+	ttsClient := rookv1.NewTTSServiceClient(conn)
 
 	return &Client{
 		conn:    conn,
 		timeout: cfg.timeout,
 		Chat:    chat.NewService(llmClient),
+		Audio:   audio.NewService(sttClient, ttsClient),
 	}, nil
 }
 
