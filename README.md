@@ -122,21 +122,21 @@ Working demos can be found in the [examples](examples) directory.
 
 ### LLM
 
-| Backend       | Source                               | License | Runtime   | Status          |
-| ------------- | ------------------------------------ | ------- | --------- | --------------- |
-| **llama.cpp** | [`backends/llama`](./backends/llama) | MIT     | CPU, CUDA | 🟡 Experimental |
+| Backend                                                | Source                                  | License | Runtime   | Status          |
+| ------------------------------------------------------ | --------------------------------------- | ------- | --------- | --------------- |
+| [**llama.cpp**](https://github.com/ggml-org/llama.cpp) | [`backends/llama`](./backends/llamacpp) | MIT     | CPU, CUDA | 🟡 Experimental |
 
 ### STT
 
-| Backend         | Source                                   | License | Runtime   | Status          |
-| --------------- | ---------------------------------------- | ------- | --------- | --------------- |
-| **whisper.cpp** | [`backends/whisper`](./backends/whisper) | MIT     | CPU, CUDA | 🟡 Experimental |
+| Backend                                                    | Source                                      | License | Runtime   | Status          |
+| ---------------------------------------------------------- | ------------------------------------------- | ------- | --------- | --------------- |
+| [**whisper.cpp**](https://github.com/ggml-org/whisper.cpp) | [`backends/whisper`](./backends/whispercpp) | MIT     | CPU, CUDA | 🟡 Experimental |
 
 ### TTS
 
-| Backend   | Source                               | License | Runtime | Status          |
-| --------- | ------------------------------------ | ------- | ------- | --------------- |
-| **Piper** | [`backends/piper`](./backends/piper) | MIT     | CPU     | 🟡 Experimental |
+| Backend                                       | Source                               | License | Runtime | Status          |
+| --------------------------------------------- | ------------------------------------ | ------- | ------- | --------------- |
+| [**Piper**](https://github.com/rhasspy/piper) | [`backends/piper`](./backends/piper) | MIT     | CPU     | 🟡 Experimental |
 
 ## Roadmap
 
