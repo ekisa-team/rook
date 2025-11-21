@@ -195,8 +195,7 @@ var LLMService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	STTService_Transcribe_FullMethodName       = "/rook.v1.STTService/Transcribe"
-	STTService_TranscribeStream_FullMethodName = "/rook.v1.STTService/TranscribeStream"
+	STTService_Transcribe_FullMethodName = "/rook.v1.STTService/Transcribe"
 )
 
 // STTServiceClient is the client API for STTService service.
@@ -205,19 +204,13 @@ const (
 //
 // STTService provides speech-to-text transcription capabilities.
 //
-// Supports both single-shot transcription of complete audio and streaming
-// transcription of audio chunks.
+// Converts audio to text using local STT models.
 type STTServiceClient interface {
 	// Transcribe converts audio to text in a single request.
 	//
 	// The audio should be provided as a complete byte array in a supported
 	// format (determined by the backend).
 	Transcribe(ctx context.Context, in *TranscriptionRequest, opts ...grpc.CallOption) (*TranscriptionResponse, error)
-	// TranscribeStream converts streaming audio to text.
-	//
-	// Audio should be sent in chunks with the final chunk marked via the
-	// `last` field. Returns transcription once all chunks are received.
-	TranscribeStream(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[AudioChunk, TranscriptionResponse], error)
 }
 
 type sTTServiceClient struct {
@@ -238,38 +231,19 @@ func (c *sTTServiceClient) Transcribe(ctx context.Context, in *TranscriptionRequ
 	return out, nil
 }
 
-func (c *sTTServiceClient) TranscribeStream(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[AudioChunk, TranscriptionResponse], error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &STTService_ServiceDesc.Streams[0], STTService_TranscribeStream_FullMethodName, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &grpc.GenericClientStream[AudioChunk, TranscriptionResponse]{ClientStream: stream}
-	return x, nil
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type STTService_TranscribeStreamClient = grpc.ClientStreamingClient[AudioChunk, TranscriptionResponse]
-
 // STTServiceServer is the server API for STTService service.
 // All implementations must embed UnimplementedSTTServiceServer
 // for forward compatibility.
 //
 // STTService provides speech-to-text transcription capabilities.
 //
-// Supports both single-shot transcription of complete audio and streaming
-// transcription of audio chunks.
+// Converts audio to text using local STT models.
 type STTServiceServer interface {
 	// Transcribe converts audio to text in a single request.
 	//
 	// The audio should be provided as a complete byte array in a supported
 	// format (determined by the backend).
 	Transcribe(context.Context, *TranscriptionRequest) (*TranscriptionResponse, error)
-	// TranscribeStream converts streaming audio to text.
-	//
-	// Audio should be sent in chunks with the final chunk marked via the
-	// `last` field. Returns transcription once all chunks are received.
-	TranscribeStream(grpc.ClientStreamingServer[AudioChunk, TranscriptionResponse]) error
 	mustEmbedUnimplementedSTTServiceServer()
 }
 
@@ -282,9 +256,6 @@ type UnimplementedSTTServiceServer struct{}
 
 func (UnimplementedSTTServiceServer) Transcribe(context.Context, *TranscriptionRequest) (*TranscriptionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Transcribe not implemented")
-}
-func (UnimplementedSTTServiceServer) TranscribeStream(grpc.ClientStreamingServer[AudioChunk, TranscriptionResponse]) error {
-	return status.Errorf(codes.Unimplemented, "method TranscribeStream not implemented")
 }
 func (UnimplementedSTTServiceServer) mustEmbedUnimplementedSTTServiceServer() {}
 func (UnimplementedSTTServiceServer) testEmbeddedByValue()                    {}
@@ -325,13 +296,6 @@ func _STTService_Transcribe_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
-func _STTService_TranscribeStream_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(STTServiceServer).TranscribeStream(&grpc.GenericServerStream[AudioChunk, TranscriptionResponse]{ServerStream: stream})
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type STTService_TranscribeStreamServer = grpc.ClientStreamingServer[AudioChunk, TranscriptionResponse]
-
 // STTService_ServiceDesc is the grpc.ServiceDesc for STTService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -344,13 +308,7 @@ var STTService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _STTService_Transcribe_Handler,
 		},
 	},
-	Streams: []grpc.StreamDesc{
-		{
-			StreamName:    "TranscribeStream",
-			Handler:       _STTService_TranscribeStream_Handler,
-			ClientStreams: true,
-		},
-	},
+	Streams:  []grpc.StreamDesc{},
 	Metadata: "rook.proto",
 }
 

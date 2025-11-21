@@ -2,7 +2,7 @@
 
 [![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c)](https://pkg.go.dev/github.com/ju4n97/rook/rook-go)
 
-Go client SDK for interacting with [Rook server](https://github.com/ju4n97/rook/blob/main/api/grpc/server.go). This is a thin wrapper over the gRPC client that provides nice Go ergonomics.
+Go client SDK for interacting with [Rook server](https://github.com/ju4n97/rook/blob/main/server/grpc/server.go). This is a thin wrapper over the gRPC client that provides nice Go ergonomics.
 
 ## Installation
 

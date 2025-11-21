@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,16 +16,11 @@ import (
 )
 
 type (
-	// TranscriptionDTO is the DTO for the complete operation.
+	// TranscriptionDTO represents the multipart form fields.
 	TranscriptionDTO struct {
-		Model     string                   `json:"model" required:"true" doc:"Model identifier as defined in rook.yaml"`
-		AudioFile huma.FormFile            `contentType:"audio/*,application/octet-stream" form:"audio_file" required:"true" doc:"Audio file to transcribe"`
-		Options   *TranscriptionOptionsDTO `json:"options,omitempty" doc:"Optional backend-specific generation parameters"`
-	}
-
-	// TranscriptionOptionsDTO is the DTO for the complete options.
-	TranscriptionOptionsDTO struct {
-		Parameters map[string]any `json:"parameters,omitempty" doc:"Backend-specific parameters"`
+		AudioFile  huma.FormFile `form:"file" required:"true" contentType:"audio/*,application/octet-stream" doc:"Audio file to transcribe"`
+		Model      string        `form:"model" required:"true" doc:"Model identifier as defined in rook.yaml"`
+		Parameters string        `form:"parameters" doc:"Backend-specific parameters as JSON string"`
 	}
 )
 
@@ -40,15 +36,17 @@ func (dto *TranscriptionDTO) toProtoTranscriptionRequest() (*rookv1.Transcriptio
 		Audio: audioBytes,
 	}
 
-	if dto.Options != nil && len(dto.Options.Parameters) > 0 {
-		paramsStruct, err := structpb.NewStruct(dto.Options.Parameters)
+	if dto.Parameters != "" {
+		var params map[string]any
+		if err := json.Unmarshal([]byte(dto.Parameters), &params); err != nil {
+			return nil, fmt.Errorf("failed to parse parameters JSON: %w", err)
+		}
+
+		paramsStruct, err := structpb.NewStruct(params)
 		if err != nil {
 			return nil, fmt.Errorf("failed to create structpb: %w", err)
 		}
-
-		req.Options = &rookv1.TranscriptionOptions{
-			Parameters: paramsStruct,
-		}
+		req.Parameters = paramsStruct
 	}
 
 	return req, nil
@@ -57,7 +55,7 @@ func (dto *TranscriptionDTO) toProtoTranscriptionRequest() (*rookv1.Transcriptio
 type (
 	// TranscriptionInput is the huma input for the Transcription operation.
 	TranscriptionInput struct {
-		Body TranscriptionDTO
+		RawBody huma.MultipartFormFiles[TranscriptionDTO]
 	}
 
 	// TranscriptionOutput is the huma output for the Transcription operation.
@@ -93,7 +91,9 @@ func NewSTTHandler(api huma.API, backends *backend.Registry, models *model.Regis
 
 // handleTranscribe handles the transcribe operation.
 func (h *STTHandler) handleTranscribe(ctx context.Context, input *TranscriptionInput) (*TranscriptionOutput, error) {
-	protoReq, err := input.Body.toProtoTranscriptionRequest()
+	dto := input.RawBody.Data()
+
+	protoReq, err := dto.toProtoTranscriptionRequest()
 	if err != nil {
 		return nil, huma.Error400BadRequest("invalid parameters: " + err.Error())
 	}

@@ -19,14 +19,9 @@ import (
 type (
 	// CompletionDTO is the DTO for the complete operation.
 	CompletionDTO struct {
-		Model    string                `json:"model" required:"true" doc:"Model identifier as defined in rook.yaml"`
-		Messages []*rookv1.Message     `json:"messages" minItems:"1" doc:"Conversation messages in chronological order"`
-		Options  *CompletionOptionsDTO `json:"options,omitempty" doc:"Optional backend-specific generation parameters"`
-	}
-
-	// CompletionOptionsDTO is the DTO for the complete options.
-	CompletionOptionsDTO struct {
-		Parameters map[string]any `json:"parameters,omitempty" doc:"Backend-specific parameters"`
+		Model      string            `json:"model" required:"true" doc:"Model identifier as defined in rook.yaml"`
+		Messages   []*rookv1.Message `json:"messages" minItems:"1" doc:"Conversation messages in chronological order"`
+		Parameters map[string]any    `json:"parameters,omitempty" doc:"Backend-specific parameters"`
 	}
 )
 
@@ -37,15 +32,12 @@ func (dto *CompletionDTO) toProtoCompletionRequest() (*rookv1.CompletionRequest,
 		Messages: dto.Messages,
 	}
 
-	if dto.Options != nil && len(dto.Options.Parameters) > 0 {
-		paramsStruct, err := structpb.NewStruct(dto.Options.Parameters)
+	if len(dto.Parameters) > 0 {
+		paramsStruct, err := structpb.NewStruct(dto.Parameters)
 		if err != nil {
 			return nil, fmt.Errorf("failed to create structpb: %w", err)
 		}
-
-		req.Options = &rookv1.CompletionOptions{
-			Parameters: paramsStruct,
-		}
+		req.Parameters = paramsStruct
 	}
 
 	return req, nil

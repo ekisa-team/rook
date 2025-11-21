@@ -49,7 +49,7 @@ docker run -d \
 
 ## Configuration
 
-Rook uses a `rook.yaml` file to define which models to download and which services to expose. Models are downloaded automatically from the specified source on the first run.
+Rook uses a `rook.yaml` file to define models to download and expose. Models are downloaded and cached automatically from the specified source on the first run.
 
 ```yaml
 # rook.yaml
@@ -101,13 +101,16 @@ Working demos can be found in the [examples](examples) directory.
 
 ### HTTP (raw API)
 
-- [http-completion.sh](examples/http-completion): Basic chat completion via cURL
-- [http-completion-stream.sh](examples/http-completion-stream): Server-sent events (SSE) streaming chat completion via cURL
+- [http-completion](examples/http-completion): Basic chat completion via cURL
+- [http-completion-stream](examples/http-completion-stream): Server-sent events (SSE) streaming chat completion via cURL
+- [http-transcription](examples/http-transcription): Speech transcription via cURL
+- [http-transcription-verbose](examples/http-transcription-verbose): Speech transcription with verbose output via cURL
 
 ### [`rook-go`](https://pkg.go.dev/github.com/ju4n97/rook/rook-go) examples
 
 - [go-sdk-completion](examples/go-sdk-completion): Basic chat completion via `rook-go`
 - [go-sdk-completion-stream](examples/go-sdk-completion-stream): Streaming chat completion via `rook-go`
+- [go-sdk-transcription](examples/go-sdk-transcription): Speech transcription via `rook-go`
 
 ## Supported backends
 

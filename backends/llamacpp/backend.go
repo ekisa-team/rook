@@ -14,7 +14,7 @@ import (
 
 	"github.com/ju4n97/rook/internal/backend"
 	rookv1 "github.com/ju4n97/rook/rook-api/rook/v1"
-	"google.golang.org/protobuf/types/known/timestamppb"
+	"google.golang.org/protobuf/encoding/protojson"
 )
 
 const (
@@ -93,19 +93,25 @@ func (b *Backend) Complete(ctx context.Context, req *rookv1.CompletionRequest) (
 	}
 	defer respBody.Body.Close()
 
-	var resp rookv1.CompletionResponse
-	if err := json.NewDecoder(respBody.Body).Decode(&resp); err != nil {
-		return nil, fmt.Errorf("failed to decode response: %w", err)
+	bodyBytes, err := io.ReadAll(respBody.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+
+	resp := &rookv1.CompletionResponse{}
+
+	unmarshaler := protojson.UnmarshalOptions{DiscardUnknown: true}
+	if err := unmarshaler.Unmarshal(bodyBytes, resp); err != nil {
+		return nil, fmt.Errorf("failed to parse response: %w", err)
 	}
 
 	resp.Metadata = &rookv1.Metadata{
 		Backend:         backendName,
 		Model:           req.Model,
-		Timestamp:       timestamppb.New(start),
 		DurationSeconds: time.Since(start).Seconds(),
 	}
 
-	return &resp, nil
+	return resp, nil
 }
 
 // CompleteStream sends a streaming completion request to the llama.cpp server.
@@ -170,9 +176,8 @@ func (b *Backend) buildRequestBody(req *rookv1.CompletionRequest, stream bool) (
 	}
 	llamaReq["messages"] = messages
 
-	if req.Options != nil && req.Options.Parameters != nil {
-		params := req.Options.Parameters.AsMap()
-		maps.Copy(llamaReq, params)
+	if req.Parameters != nil {
+		maps.Copy(llamaReq, req.Parameters.AsMap())
 	}
 
 	return llamaReq, nil
@@ -296,7 +301,6 @@ func (b *Backend) streamResponse(ctx context.Context, httpResp *http.Response, m
 						Metadata: &rookv1.Metadata{
 							Backend:         backendName,
 							Model:           model,
-							Timestamp:       timestamppb.New(start),
 							DurationSeconds: time.Since(start).Seconds(),
 						},
 					},

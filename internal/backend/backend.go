@@ -23,7 +23,6 @@ type LLMBackend interface {
 type STTBackend interface {
 	Backend
 	Transcribe(ctx context.Context, req *rookv1.TranscriptionRequest) (*rookv1.TranscriptionResponse, error)
-	TranscribeStream(ctx context.Context, audioStream <-chan *rookv1.AudioChunk) (*rookv1.TranscriptionResponse, error)
 }
 
 // TTSBackend defines the interface for text-to-speech backends.

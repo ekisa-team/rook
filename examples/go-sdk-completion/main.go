@@ -1,15 +1,7 @@
-// Package main demonstrates non-streaming chat completion using Rook.
-//
-// This example shows how to:
-//   - Connect to a Rook server
-//   - Send a single completion request
-//   - Receive the full response at once
-//   - Access usage statistics and metadata
-//
-// Non-streaming is ideal for:
-//   - Batch processing
-//   - API integrations where you need the complete response
-//   - Cases where latency is not critical
+// Package main shows a simple non-streaming chat request using Rook.
+// It covers connecting to the server, sending one message, and reading
+// the full reply plus any usage info. Good for batch jobs, tooling, or
+// situations where you just want the whole response at once.
 
 package main
 

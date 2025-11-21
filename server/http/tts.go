@@ -16,13 +16,8 @@ import (
 type (
 	// SynthesisDTO is the DTO for the complete operation.
 	SynthesisDTO struct {
-		Model   string               `json:"model" required:"true" doc:"Model identifier as defined in rook.yaml"`
-		Text    string               `json:"text" required:"true" doc:"Text to synthesize"`
-		Options *SynthesisOptionsDTO `json:"options,omitempty" doc:"Optional backend-specific generation parameters"`
-	}
-
-	// SynthesisOptionsDTO is the DTO for the complete options.
-	SynthesisOptionsDTO struct {
+		Model      string         `json:"model" required:"true" doc:"Model identifier as defined in rook.yaml"`
+		Text       string         `json:"text" required:"true" doc:"Text to synthesize"`
 		Parameters map[string]any `json:"parameters,omitempty" doc:"Backend-specific parameters"`
 	}
 )
@@ -34,15 +29,12 @@ func (dto *SynthesisDTO) toProtoSynthesisRequest() (*rookv1.SynthesisRequest, er
 		Text:  dto.Text,
 	}
 
-	if dto.Options != nil && len(dto.Options.Parameters) > 0 {
-		paramsStruct, err := structpb.NewStruct(dto.Options.Parameters)
+	if len(dto.Parameters) > 0 {
+		paramsStruct, err := structpb.NewStruct(dto.Parameters)
 		if err != nil {
 			return nil, fmt.Errorf("failed to create structpb: %w", err)
 		}
-
-		req.Options = &rookv1.SynthesisOptions{
-			Parameters: paramsStruct,
-		}
+		req.Parameters = paramsStruct
 	}
 
 	return req, nil

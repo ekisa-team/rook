@@ -56,11 +56,9 @@ func (s *Service) Synthesize(ctx context.Context, text string, opts ...backend.R
 	}
 
 	req := &rookv1.SynthesisRequest{
-		Model: options.Model,
-		Text:  text,
-		Options: &rookv1.SynthesisOptions{
-			Parameters: paramsStruct,
-		},
+		Model:      options.Model,
+		Text:       text,
+		Parameters: paramsStruct,
 	}
 
 	return s.ttsClient.Synthesize(ctx, req)
@@ -105,11 +103,9 @@ func (s *Service) Transcribe(ctx context.Context, input io.Reader, opts ...backe
 	}
 
 	req := &rookv1.TranscriptionRequest{
-		Model: options.Model,
-		Audio: data,
-		Options: &rookv1.TranscriptionOptions{
-			Parameters: paramsStruct,
-		},
+		Model:      options.Model,
+		Audio:      data,
+		Parameters: paramsStruct,
 	}
 
 	return s.sttClient.Transcribe(ctx, req)

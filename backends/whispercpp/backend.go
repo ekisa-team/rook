@@ -13,7 +13,6 @@ import (
 	"github.com/ju4n97/rook/internal/backend"
 	rookv1 "github.com/ju4n97/rook/rook-api/rook/v1"
 	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 const (
@@ -80,37 +79,27 @@ func (b *Backend) Transcribe(ctx context.Context, req *rookv1.TranscriptionReque
 	if err != nil {
 		return nil, err
 	}
+	defer respBody.Body.Close()
 
-	var resp rookv1.TranscriptionResponse
-	if err := protojson.Unmarshal(respBody, &resp); err != nil {
+	bodyBytes, err := io.ReadAll(respBody.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+
+	resp := &rookv1.TranscriptionResponse{}
+
+	unmarshaler := protojson.UnmarshalOptions{DiscardUnknown: true}
+	if err := unmarshaler.Unmarshal(bodyBytes, resp); err != nil {
 		return nil, fmt.Errorf("failed to parse response: %w", err)
 	}
 
 	resp.Metadata = &rookv1.Metadata{
 		Backend:         backendName,
 		Model:           req.Model,
-		Timestamp:       timestamppb.New(start),
 		DurationSeconds: time.Since(start).Seconds(),
 	}
 
-	return &resp, nil
-}
-
-// TranscribeStream sends a streaming transcription request to the whisper.cpp server.
-func (b *Backend) TranscribeStream(ctx context.Context, audioStream <-chan *rookv1.AudioChunk) (*rookv1.TranscriptionResponse, error) {
-	// buffering all audio chunks before processing since whisper.cpp does not support streaming input
-	var audioBuffer bytes.Buffer
-	for chunk := range audioStream {
-		if _, err := audioBuffer.Write(chunk.Data); err != nil {
-			return nil, fmt.Errorf("failed to buffer audio chunk: %w", err)
-		}
-	}
-
-	req := &rookv1.TranscriptionRequest{
-		Audio: audioBuffer.Bytes(),
-	}
-
-	return b.Transcribe(ctx, req)
+	return resp, nil
 }
 
 // ensureServerRunning starts the llama.cpp server if not already running.
@@ -128,12 +117,10 @@ func (b *Backend) ensureServerRunning(modelPath string) error {
 	})
 }
 
-func (b *Backend) doRequest(ctx context.Context, req *rookv1.TranscriptionRequest) ([]byte, error) {
-	// build multipart form
+func (b *Backend) doRequest(ctx context.Context, req *rookv1.TranscriptionRequest) (*http.Response, error) {
 	body := &bytes.Buffer{}
 	writer := multipart.NewWriter(body)
 
-	// add audio file
 	part, err := writer.CreateFormFile("file", "audio.wav")
 	if err != nil {
 		return nil, fmt.Errorf("failed to create form file: %w", err)
@@ -142,9 +129,8 @@ func (b *Backend) doRequest(ctx context.Context, req *rookv1.TranscriptionReques
 		return nil, fmt.Errorf("failed to write audio: %w", err)
 	}
 
-	// add optional parameters
-	if req.Options != nil && req.Options.Parameters != nil {
-		params := req.Options.Parameters.AsMap()
+	if req.Parameters != nil {
+		params := req.Parameters.AsMap()
 		for key, value := range params {
 			writer.WriteField(key, fmt.Sprint(value))
 		}
@@ -167,16 +153,11 @@ func (b *Backend) doRequest(ctx context.Context, req *rookv1.TranscriptionReques
 	if err != nil {
 		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
-	defer httpResp.Body.Close()
-
-	respBody, err := io.ReadAll(httpResp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read response body: %w", err)
-	}
 
 	if httpResp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("whisper.cpp error (status %d): %s", httpResp.StatusCode, respBody)
+		body, _ := io.ReadAll(httpResp.Body)
+		return nil, fmt.Errorf("whisper.cpp error (status %d): %s", httpResp.StatusCode, body)
 	}
 
-	return respBody, nil
+	return httpResp, nil
 }

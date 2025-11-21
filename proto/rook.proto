@@ -14,7 +14,6 @@ option java_package = "ai.rook.v1";
 option java_outer_classname = "RookProto";
 
 import "google/protobuf/struct.proto";
-import "google/protobuf/timestamp.proto";
 
 // ============================================================================
 // Services
@@ -40,20 +39,13 @@ service LLMService {
 
 // STTService provides speech-to-text transcription capabilities.
 //
-// Supports both single-shot transcription of complete audio and streaming
-// transcription of audio chunks.
+// Converts audio to text using local STT models.
 service STTService {
   // Transcribe converts audio to text in a single request.
   //
   // The audio should be provided as a complete byte array in a supported
   // format (determined by the backend).
   rpc Transcribe(TranscriptionRequest) returns (TranscriptionResponse);
-
-  // TranscribeStream converts streaming audio to text.
-  //
-  // Audio should be sent in chunks with the final chunk marked via the
-  // `last` field. Returns transcription once all chunks are received.
-  rpc TranscribeStream(stream AudioChunk) returns (TranscriptionResponse);
 }
 
 // TTSService provides text-to-speech synthesis capabilities.
@@ -81,8 +73,19 @@ message CompletionRequest {
   // Must contain at least one message.
   repeated Message messages = 2;
 
-  // Optional backend-specific generation parameters.
-  CompletionOptions options = 3;
+  // Backend-specific parameters as JSON.
+  //
+  // Common parameters include:
+  //   - temperature: Controls randomness (0.0-2.0)
+  //   - max_tokens: Maximum tokens to generate
+  //   - top_p: Nucleus sampling threshold
+  //   - stop: Stop sequences
+  //   - frequency_penalty: Penalize token frequency
+  //   - presence_penalty: Penalize token presence
+  //
+  // Example JSON:
+  //   {"temperature": 0.7, "max_tokens": 150, "top_p": 0.9}
+  google.protobuf.Struct parameters = 3;
 }
 
 // Message represents a single message in a conversation.
@@ -98,23 +101,6 @@ message Message {
   // Optional message identifier or name.
   // Used for function calling or multi-user scenarios.
   string name = 3;
-}
-
-// CompletionOptions contains backend-specific generation parameters.
-message CompletionOptions {
-  // Backend-specific parameters as JSON.
-  //
-  // Common parameters include:
-  //   - temperature: Controls randomness (0.0-2.0)
-  //   - max_tokens: Maximum tokens to generate
-  //   - top_p: Nucleus sampling threshold
-  //   - stop: Stop sequences
-  //   - frequency_penalty: Penalize token frequency
-  //   - presence_penalty: Penalize token presence
-  //
-  // Example JSON:
-  //   {"temperature": 0.7, "max_tokens": 150, "top_p": 0.9}
-  google.protobuf.Struct parameters = 1;
 }
 
 // CompletionResponse contains the complete model response.
@@ -265,12 +251,6 @@ message TranscriptionRequest {
   // Format detection is usually automatic.
   bytes audio = 2;
 
-  // Optional backend-specific transcription parameters.
-  TranscriptionOptions options = 3;
-}
-
-// TranscriptionOptions contains backend-specific transcription parameters.
-message TranscriptionOptions {
   // Backend-specific parameters as JSON.
   //
   // Common parameters include:
@@ -282,33 +262,65 @@ message TranscriptionOptions {
   //
   // Example JSON:
   //   {"language": "es", "word_timestamps": true}
-  google.protobuf.Struct parameters = 1;
+  google.protobuf.Struct parameters = 3;
 }
 
 // TranscriptionResponse contains the transcription result.
 message TranscriptionResponse {
+  // Task type, e.g., "transcribe" or "translate".
+  string task = 1;
+
+  // Detected language.
+  string language = 2;
+
+  // Audio duration in seconds.
+  float duration = 3;
+
   // Complete transcribed text.
-  string text = 1;
+  string text = 4;
 
   // Optional time-aligned segments.
   // Empty if the backend doesn't support segmentation.
-  repeated Segment segments = 2;
+  repeated Segment segments = 5;
 
-  // Detected language (ISO 639-1 code) if available.
-  string language = 3;
+  // Detected language.
+  string detected_language = 6;
 
-  // Transcription confidence score (0.0-1.0) if available.
-  // Zero if the backend doesn't provide confidence.
-  float confidence = 4;
+  // Confidence score for the detected language (0.0-1.0).
+  float detected_language_probability = 7;
 
   // Metadata about the transcription process.
-  Metadata metadata = 5;
+  Metadata metadata = 8;
 }
 
 // Segment represents a time-aligned portion of transcribed text.
 message Segment {
-  // Segment identifier or sequence number.
+  // ID of this segment.
   int32 id = 1;
+
+  // Text of this segment.
+  string text = 2;
+
+  // Start time in seconds from the beginning of audio.
+  double start = 3;
+
+  // End time in seconds from the beginning of audio.
+  double end = 4;
+
+  // Token IDs for this segment.
+  repeated int32 tokens = 5;
+
+  // Words for this segment.
+  repeated Word words = 6;
+
+  // Backend-specific metadata that doesn't fit the common schema.
+  google.protobuf.Struct extra = 7;
+}
+
+// Word represents a single word in a segment.
+message Word {
+  // Word text.
+  string word = 1;
 
   // Start time in seconds from the beginning of audio.
   double start = 2;
@@ -316,39 +328,11 @@ message Segment {
   // End time in seconds from the beginning of audio.
   double end = 3;
 
-  // Transcribed text for this segment.
-  string text = 4;
+  // Confidence score for this word (0.0-1.0) if available.
+  float probability = 4;
 
-  // Optional token-level timestamps.
-  repeated Token tokens = 5;
-
-  // Confidence score for this segment (0.0-1.0) if available.
-  float confidence = 6;
-}
-
-// Token represents a word or subword with timing information.
-message Token {
-  // Token text (word or subword).
-  string text = 1;
-
-  // Start time in seconds.
-  double start = 2;
-
-  // End time in seconds.
-  double end = 3;
-
-  // Confidence score for this token (0.0-1.0) if available.
-  float confidence = 4;
-}
-
-// AudioChunk represents a piece of streaming audio.
-message AudioChunk {
-  // Audio data segment.
-  // Should maintain consistent format throughout the stream.
-  bytes data = 1;
-
-  // Indicates this is the final chunk in the stream.
-  bool last = 2;
+  // Backend-specific metadata that doesn't fit the common schema.
+  google.protobuf.Struct extra = 5;
 }
 
 // ============================================================================
@@ -364,12 +348,6 @@ message SynthesisRequest {
   // Text to synthesize into speech.
   string text = 2;
 
-  // Optional backend-specific synthesis parameters.
-  SynthesisOptions options = 3;
-}
-
-// SynthesisOptions contains backend-specific synthesis parameters.
-message SynthesisOptions {
   // Backend-specific parameters as JSON.
   //
   // Common parameters include:
@@ -381,7 +359,7 @@ message SynthesisOptions {
   //
   // Example JSON:
   //   {"speed": 1.2, "pitch": 0.5}
-  google.protobuf.Struct parameters = 1;
+  google.protobuf.Struct parameters = 3;
 }
 
 // SynthesisResponse contains the synthesized audio.
@@ -419,21 +397,10 @@ message Metadata {
   // Full model identifier or path used for inference.
   string model = 2;
 
-  // Timestamp when inference started.
-  google.protobuf.Timestamp timestamp = 3;
-
   // Total duration of inference in seconds.
   // Includes all processing time from request to response.
-  double duration_seconds = 4;
+  double duration_seconds = 3;
 
-  // Backend-specific diagnostic data as JSON.
-  //
-  // May include:
-  //   - Timing breakdowns (prompt processing, generation, etc.)
-  //   - Hardware utilization (GPU memory, CPU usage)
-  //   - Model configuration details
-  //   - Backend version information
-  //
-  // Structure varies by backend implementation.
-  bytes backend_data = 5;
+  // Backend-specific metadata that doesn't fit the common schema.
+  google.protobuf.Struct extra = 4;
 }

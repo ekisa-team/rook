@@ -58,10 +58,7 @@ func (s *Service) Complete(ctx context.Context, messages []*rookv1.Message, opts
 	if err != nil {
 		return nil, fmt.Errorf("failed to create struct: %w", err)
 	}
-
-	req.Options = &rookv1.CompletionOptions{
-		Parameters: paramsStruct,
-	}
+	req.Parameters = paramsStruct
 
 	resp, err := s.client.Complete(ctx, req)
 	if err != nil {
@@ -122,10 +119,7 @@ func (s *Service) Stream(ctx context.Context, messages []*rookv1.Message, opts .
 	if err != nil {
 		return nil, fmt.Errorf("failed to create struct: %w", err)
 	}
-
-	req.Options = &rookv1.CompletionOptions{
-		Parameters: paramsStruct,
-	}
+	req.Parameters = paramsStruct
 
 	stream, err := s.client.CompleteStream(ctx, req)
 	if err != nil {

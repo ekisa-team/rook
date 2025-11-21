@@ -1,20 +1,8 @@
-// Package main demonstrates streaming chat completion using Rook.
-//
-// This example shows how to:
-//   - Connect to a Rook server
-//   - Send a streaming completion request
-//   - Process chunks as they arrive in real-time
-//   - Handle different chunk types (data, complete, error)
-//   - Display usage statistics after completion
-//
-// Streaming is ideal for:
-//   - Interactive chat applications
-//   - Real-time user interfaces
-//   - Cases where you want to show progressive output
-//   - Improving perceived latency
-//
-// Rook's streaming uses typed chunk wrappers instead of raw SSE events,
-// making it easier to handle different event types in a type-safe way.
+// Package main shows a streaming chat request using Rook. Messages are
+// returned in small chunks you can print as they arrive. Handy for chat
+// UIs, anything interactive, or when you want the output to feel faster.
+// Rook wraps each chunk with a concrete type, so you can handle data,
+// completion, and errors without dealing with raw SSE events.
 
 package main
 

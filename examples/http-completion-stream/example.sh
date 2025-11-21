@@ -11,12 +11,12 @@ curl -N -sS -X POST "$API_URL" \
   -H "Content-Type: application/json" \
   -H "Accept: text/event-stream" \
   -d '{
-    "model_id": "qwen2.5-1.5b-instruct-q4_k_m",
+    "model": "qwen2.5-1.5b-instruct-q4_k_m",
     "messages": [
       { "role": "system", "content": "You are a helpful assistant." },
-      { "role": "user", "content": "Count from one to ten in Spanish" }
+      { "role": "user", "content": "Count from 1 to 10 in Spanish in list format." }
     ],
     "parameters": {
-      "temperature": 0.3      
+      "temperature": 0.2     
     }
   }'

@@ -153,41 +153,6 @@ func (s *Server) Transcribe(ctx context.Context, req *rookv1.TranscriptionReques
 	return resp, nil
 }
 
-// TranscribeStream handles a streaming TranscriptionRequest and returns a TranscriptionResponse.
-func (s *Server) TranscribeStream(stream rookv1.STTService_TranscribeStreamServer) error {
-	firstChunk, err := stream.Recv()
-	if err != nil {
-		return status.Errorf(codes.InvalidArgument, "failed to receive audio chunk: %v", err)
-	}
-
-	// TODO: extract model from first chunk metadata (need to adjust this in AudioChunk)
-	audioChunksCh := make(chan *rookv1.AudioChunk, 10)
-	go func() {
-		defer close(audioChunksCh)
-		audioChunksCh <- firstChunk
-
-		for {
-			chunk, err := stream.Recv()
-			if err != nil {
-				if errors.Is(err, context.Canceled) {
-					slog.Info("Transcription stream canceled by client")
-					return
-				}
-				slog.Error("Failed to receive audio chunk", "error", err)
-				return
-			}
-
-			audioChunksCh <- chunk
-			if chunk.Last {
-				return
-			}
-		}
-	}()
-
-	// TODO: need model identifier in stream. This needs proto adjustment
-	return status.Error(codes.Unimplemented, "streaming transcription requires model identification in stream")
-}
-
 // Synthesize handles a SynthesisRequest and returns a SynthesisResponse.
 func (s *Server) Synthesize(ctx context.Context, req *rookv1.SynthesisRequest) (*rookv1.SynthesisResponse, error) {
 	if err := validateSynthesisRequest(req); err != nil {

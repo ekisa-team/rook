@@ -16,7 +16,6 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	structpb "google.golang.org/protobuf/types/known/structpb"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -38,8 +37,20 @@ type CompletionRequest struct {
 	// Conversation messages in chronological order.
 	// Must contain at least one message.
 	Messages []*Message `protobuf:"bytes,2,rep,name=messages,proto3" json:"messages,omitempty"`
-	// Optional backend-specific generation parameters.
-	Options       *CompletionOptions `protobuf:"bytes,3,opt,name=options,proto3" json:"options,omitempty"`
+	// Backend-specific parameters as JSON.
+	//
+	// Common parameters include:
+	//   - temperature: Controls randomness (0.0-2.0)
+	//   - max_tokens: Maximum tokens to generate
+	//   - top_p: Nucleus sampling threshold
+	//   - stop: Stop sequences
+	//   - frequency_penalty: Penalize token frequency
+	//   - presence_penalty: Penalize token presence
+	//
+	// Example JSON:
+	//
+	//	{"temperature": 0.7, "max_tokens": 150, "top_p": 0.9}
+	Parameters    *structpb.Struct `protobuf:"bytes,3,opt,name=parameters,proto3" json:"parameters,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -88,9 +99,9 @@ func (x *CompletionRequest) GetMessages() []*Message {
 	return nil
 }
 
-func (x *CompletionRequest) GetOptions() *CompletionOptions {
+func (x *CompletionRequest) GetParameters() *structpb.Struct {
 	if x != nil {
-		return x.Options
+		return x.Parameters
 	}
 	return nil
 }
@@ -162,64 +173,6 @@ func (x *Message) GetName() string {
 	return ""
 }
 
-// CompletionOptions contains backend-specific generation parameters.
-type CompletionOptions struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Backend-specific parameters as JSON.
-	//
-	// Common parameters include:
-	//   - temperature: Controls randomness (0.0-2.0)
-	//   - max_tokens: Maximum tokens to generate
-	//   - top_p: Nucleus sampling threshold
-	//   - stop: Stop sequences
-	//   - frequency_penalty: Penalize token frequency
-	//   - presence_penalty: Penalize token presence
-	//
-	// Example JSON:
-	//
-	//	{"temperature": 0.7, "max_tokens": 150, "top_p": 0.9}
-	Parameters    *structpb.Struct `protobuf:"bytes,1,opt,name=parameters,proto3" json:"parameters,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CompletionOptions) Reset() {
-	*x = CompletionOptions{}
-	mi := &file_rook_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CompletionOptions) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CompletionOptions) ProtoMessage() {}
-
-func (x *CompletionOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CompletionOptions.ProtoReflect.Descriptor instead.
-func (*CompletionOptions) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *CompletionOptions) GetParameters() *structpb.Struct {
-	if x != nil {
-		return x.Parameters
-	}
-	return nil
-}
-
 // CompletionResponse contains the complete model response.
 type CompletionResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -244,7 +197,7 @@ type CompletionResponse struct {
 
 func (x *CompletionResponse) Reset() {
 	*x = CompletionResponse{}
-	mi := &file_rook_proto_msgTypes[3]
+	mi := &file_rook_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -256,7 +209,7 @@ func (x *CompletionResponse) String() string {
 func (*CompletionResponse) ProtoMessage() {}
 
 func (x *CompletionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[3]
+	mi := &file_rook_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -269,7 +222,7 @@ func (x *CompletionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompletionResponse.ProtoReflect.Descriptor instead.
 func (*CompletionResponse) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{3}
+	return file_rook_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *CompletionResponse) GetId() string {
@@ -338,7 +291,7 @@ type Choice struct {
 
 func (x *Choice) Reset() {
 	*x = Choice{}
-	mi := &file_rook_proto_msgTypes[4]
+	mi := &file_rook_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -350,7 +303,7 @@ func (x *Choice) String() string {
 func (*Choice) ProtoMessage() {}
 
 func (x *Choice) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[4]
+	mi := &file_rook_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -363,7 +316,7 @@ func (x *Choice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Choice.ProtoReflect.Descriptor instead.
 func (*Choice) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{4}
+	return file_rook_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Choice) GetIndex() int32 {
@@ -402,7 +355,7 @@ type Usage struct {
 
 func (x *Usage) Reset() {
 	*x = Usage{}
-	mi := &file_rook_proto_msgTypes[5]
+	mi := &file_rook_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -414,7 +367,7 @@ func (x *Usage) String() string {
 func (*Usage) ProtoMessage() {}
 
 func (x *Usage) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[5]
+	mi := &file_rook_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -427,7 +380,7 @@ func (x *Usage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Usage.ProtoReflect.Descriptor instead.
 func (*Usage) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{5}
+	return file_rook_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Usage) GetPromptTokens() int32 {
@@ -468,7 +421,7 @@ type CompletionChunk struct {
 
 func (x *CompletionChunk) Reset() {
 	*x = CompletionChunk{}
-	mi := &file_rook_proto_msgTypes[6]
+	mi := &file_rook_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -480,7 +433,7 @@ func (x *CompletionChunk) String() string {
 func (*CompletionChunk) ProtoMessage() {}
 
 func (x *CompletionChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[6]
+	mi := &file_rook_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -493,7 +446,7 @@ func (x *CompletionChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompletionChunk.ProtoReflect.Descriptor instead.
 func (*CompletionChunk) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{6}
+	return file_rook_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CompletionChunk) GetChunk() isCompletionChunk_Chunk {
@@ -576,7 +529,7 @@ type ChunkData struct {
 
 func (x *ChunkData) Reset() {
 	*x = ChunkData{}
-	mi := &file_rook_proto_msgTypes[7]
+	mi := &file_rook_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -588,7 +541,7 @@ func (x *ChunkData) String() string {
 func (*ChunkData) ProtoMessage() {}
 
 func (x *ChunkData) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[7]
+	mi := &file_rook_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -601,7 +554,7 @@ func (x *ChunkData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChunkData.ProtoReflect.Descriptor instead.
 func (*ChunkData) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{7}
+	return file_rook_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ChunkData) GetId() string {
@@ -662,7 +615,7 @@ type ChunkChoice struct {
 
 func (x *ChunkChoice) Reset() {
 	*x = ChunkChoice{}
-	mi := &file_rook_proto_msgTypes[8]
+	mi := &file_rook_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -674,7 +627,7 @@ func (x *ChunkChoice) String() string {
 func (*ChunkChoice) ProtoMessage() {}
 
 func (x *ChunkChoice) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[8]
+	mi := &file_rook_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -687,7 +640,7 @@ func (x *ChunkChoice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChunkChoice.ProtoReflect.Descriptor instead.
 func (*ChunkChoice) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{8}
+	return file_rook_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ChunkChoice) GetIndex() int32 {
@@ -724,7 +677,7 @@ type ChunkDelta struct {
 
 func (x *ChunkDelta) Reset() {
 	*x = ChunkDelta{}
-	mi := &file_rook_proto_msgTypes[9]
+	mi := &file_rook_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -736,7 +689,7 @@ func (x *ChunkDelta) String() string {
 func (*ChunkDelta) ProtoMessage() {}
 
 func (x *ChunkDelta) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[9]
+	mi := &file_rook_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -749,7 +702,7 @@ func (x *ChunkDelta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChunkDelta.ProtoReflect.Descriptor instead.
 func (*ChunkDelta) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{9}
+	return file_rook_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ChunkDelta) GetRole() string {
@@ -783,7 +736,7 @@ type ChunkComplete struct {
 
 func (x *ChunkComplete) Reset() {
 	*x = ChunkComplete{}
-	mi := &file_rook_proto_msgTypes[10]
+	mi := &file_rook_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -795,7 +748,7 @@ func (x *ChunkComplete) String() string {
 func (*ChunkComplete) ProtoMessage() {}
 
 func (x *ChunkComplete) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[10]
+	mi := &file_rook_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -808,7 +761,7 @@ func (x *ChunkComplete) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChunkComplete.ProtoReflect.Descriptor instead.
 func (*ChunkComplete) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{10}
+	return file_rook_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ChunkComplete) GetId() string {
@@ -852,7 +805,7 @@ type ChunkError struct {
 
 func (x *ChunkError) Reset() {
 	*x = ChunkError{}
-	mi := &file_rook_proto_msgTypes[11]
+	mi := &file_rook_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -864,7 +817,7 @@ func (x *ChunkError) String() string {
 func (*ChunkError) ProtoMessage() {}
 
 func (x *ChunkError) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[11]
+	mi := &file_rook_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -877,7 +830,7 @@ func (x *ChunkError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChunkError.ProtoReflect.Descriptor instead.
 func (*ChunkError) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{11}
+	return file_rook_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ChunkError) GetMessage() string {
@@ -904,15 +857,26 @@ type TranscriptionRequest struct {
 	// Common formats: WAV (PCM), MP3, FLAC, OGG
 	// Format detection is usually automatic.
 	Audio []byte `protobuf:"bytes,2,opt,name=audio,proto3" json:"audio,omitempty"`
-	// Optional backend-specific transcription parameters.
-	Options       *TranscriptionOptions `protobuf:"bytes,3,opt,name=options,proto3" json:"options,omitempty"`
+	// Backend-specific parameters as JSON.
+	//
+	// Common parameters include:
+	//   - language: ISO 639-1 code (e.g., "en", "es")
+	//   - task: "transcribe" or "translate"
+	//   - temperature: Sampling temperature for audio
+	//   - word_timestamps: Enable word-level timing
+	//   - initial_prompt: Context for the transcription
+	//
+	// Example JSON:
+	//
+	//	{"language": "es", "word_timestamps": true}
+	Parameters    *structpb.Struct `protobuf:"bytes,3,opt,name=parameters,proto3" json:"parameters,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TranscriptionRequest) Reset() {
 	*x = TranscriptionRequest{}
-	mi := &file_rook_proto_msgTypes[12]
+	mi := &file_rook_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -924,7 +888,7 @@ func (x *TranscriptionRequest) String() string {
 func (*TranscriptionRequest) ProtoMessage() {}
 
 func (x *TranscriptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[12]
+	mi := &file_rook_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -937,7 +901,7 @@ func (x *TranscriptionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptionRequest.ProtoReflect.Descriptor instead.
 func (*TranscriptionRequest) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{12}
+	return file_rook_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *TranscriptionRequest) GetModel() string {
@@ -954,64 +918,7 @@ func (x *TranscriptionRequest) GetAudio() []byte {
 	return nil
 }
 
-func (x *TranscriptionRequest) GetOptions() *TranscriptionOptions {
-	if x != nil {
-		return x.Options
-	}
-	return nil
-}
-
-// TranscriptionOptions contains backend-specific transcription parameters.
-type TranscriptionOptions struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Backend-specific parameters as JSON.
-	//
-	// Common parameters include:
-	//   - language: ISO 639-1 code (e.g., "en", "es")
-	//   - task: "transcribe" or "translate"
-	//   - temperature: Sampling temperature for audio
-	//   - word_timestamps: Enable word-level timing
-	//   - initial_prompt: Context for the transcription
-	//
-	// Example JSON:
-	//
-	//	{"language": "es", "word_timestamps": true}
-	Parameters    *structpb.Struct `protobuf:"bytes,1,opt,name=parameters,proto3" json:"parameters,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TranscriptionOptions) Reset() {
-	*x = TranscriptionOptions{}
-	mi := &file_rook_proto_msgTypes[13]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TranscriptionOptions) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TranscriptionOptions) ProtoMessage() {}
-
-func (x *TranscriptionOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[13]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TranscriptionOptions.ProtoReflect.Descriptor instead.
-func (*TranscriptionOptions) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{13}
-}
-
-func (x *TranscriptionOptions) GetParameters() *structpb.Struct {
+func (x *TranscriptionRequest) GetParameters() *structpb.Struct {
 	if x != nil {
 		return x.Parameters
 	}
@@ -1021,25 +928,30 @@ func (x *TranscriptionOptions) GetParameters() *structpb.Struct {
 // TranscriptionResponse contains the transcription result.
 type TranscriptionResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
+	// Task type, e.g., "transcribe" or "translate".
+	Task string `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	// Detected language.
+	Language string `protobuf:"bytes,2,opt,name=language,proto3" json:"language,omitempty"`
+	// Audio duration in seconds.
+	Duration float32 `protobuf:"fixed32,3,opt,name=duration,proto3" json:"duration,omitempty"`
 	// Complete transcribed text.
-	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	Text string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
 	// Optional time-aligned segments.
 	// Empty if the backend doesn't support segmentation.
-	Segments []*Segment `protobuf:"bytes,2,rep,name=segments,proto3" json:"segments,omitempty"`
-	// Detected language (ISO 639-1 code) if available.
-	Language string `protobuf:"bytes,3,opt,name=language,proto3" json:"language,omitempty"`
-	// Transcription confidence score (0.0-1.0) if available.
-	// Zero if the backend doesn't provide confidence.
-	Confidence float32 `protobuf:"fixed32,4,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	Segments []*Segment `protobuf:"bytes,5,rep,name=segments,proto3" json:"segments,omitempty"`
+	// Detected language.
+	DetectedLanguage string `protobuf:"bytes,6,opt,name=detected_language,json=detectedLanguage,proto3" json:"detected_language,omitempty"`
+	// Confidence score for the detected language (0.0-1.0).
+	DetectedLanguageProbability float32 `protobuf:"fixed32,7,opt,name=detected_language_probability,json=detectedLanguageProbability,proto3" json:"detected_language_probability,omitempty"`
 	// Metadata about the transcription process.
-	Metadata      *Metadata `protobuf:"bytes,5,opt,name=metadata,proto3" json:"metadata,omitempty"`
+	Metadata      *Metadata `protobuf:"bytes,8,opt,name=metadata,proto3" json:"metadata,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TranscriptionResponse) Reset() {
 	*x = TranscriptionResponse{}
-	mi := &file_rook_proto_msgTypes[14]
+	mi := &file_rook_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1051,7 +963,7 @@ func (x *TranscriptionResponse) String() string {
 func (*TranscriptionResponse) ProtoMessage() {}
 
 func (x *TranscriptionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[14]
+	mi := &file_rook_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1064,7 +976,28 @@ func (x *TranscriptionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TranscriptionResponse.ProtoReflect.Descriptor instead.
 func (*TranscriptionResponse) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{14}
+	return file_rook_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *TranscriptionResponse) GetTask() string {
+	if x != nil {
+		return x.Task
+	}
+	return ""
+}
+
+func (x *TranscriptionResponse) GetLanguage() string {
+	if x != nil {
+		return x.Language
+	}
+	return ""
+}
+
+func (x *TranscriptionResponse) GetDuration() float32 {
+	if x != nil {
+		return x.Duration
+	}
+	return 0
 }
 
 func (x *TranscriptionResponse) GetText() string {
@@ -1081,16 +1014,16 @@ func (x *TranscriptionResponse) GetSegments() []*Segment {
 	return nil
 }
 
-func (x *TranscriptionResponse) GetLanguage() string {
+func (x *TranscriptionResponse) GetDetectedLanguage() string {
 	if x != nil {
-		return x.Language
+		return x.DetectedLanguage
 	}
 	return ""
 }
 
-func (x *TranscriptionResponse) GetConfidence() float32 {
+func (x *TranscriptionResponse) GetDetectedLanguageProbability() float32 {
 	if x != nil {
-		return x.Confidence
+		return x.DetectedLanguageProbability
 	}
 	return 0
 }
@@ -1105,25 +1038,27 @@ func (x *TranscriptionResponse) GetMetadata() *Metadata {
 // Segment represents a time-aligned portion of transcribed text.
 type Segment struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Segment identifier or sequence number.
+	// ID of this segment.
 	Id int32 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Text of this segment.
+	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	// Start time in seconds from the beginning of audio.
-	Start float64 `protobuf:"fixed64,2,opt,name=start,proto3" json:"start,omitempty"`
+	Start float64 `protobuf:"fixed64,3,opt,name=start,proto3" json:"start,omitempty"`
 	// End time in seconds from the beginning of audio.
-	End float64 `protobuf:"fixed64,3,opt,name=end,proto3" json:"end,omitempty"`
-	// Transcribed text for this segment.
-	Text string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
-	// Optional token-level timestamps.
-	Tokens []*Token `protobuf:"bytes,5,rep,name=tokens,proto3" json:"tokens,omitempty"`
-	// Confidence score for this segment (0.0-1.0) if available.
-	Confidence    float32 `protobuf:"fixed32,6,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	End float64 `protobuf:"fixed64,4,opt,name=end,proto3" json:"end,omitempty"`
+	// Token IDs for this segment.
+	Tokens []int32 `protobuf:"varint,5,rep,packed,name=tokens,proto3" json:"tokens,omitempty"`
+	// Words for this segment.
+	Words []*Word `protobuf:"bytes,6,rep,name=words,proto3" json:"words,omitempty"`
+	// Backend-specific metadata that doesn't fit the common schema.
+	Extra         *structpb.Struct `protobuf:"bytes,7,opt,name=extra,proto3" json:"extra,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Segment) Reset() {
 	*x = Segment{}
-	mi := &file_rook_proto_msgTypes[15]
+	mi := &file_rook_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1135,7 +1070,7 @@ func (x *Segment) String() string {
 func (*Segment) ProtoMessage() {}
 
 func (x *Segment) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[15]
+	mi := &file_rook_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1148,7 +1083,7 @@ func (x *Segment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Segment.ProtoReflect.Descriptor instead.
 func (*Segment) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{15}
+	return file_rook_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Segment) GetId() int32 {
@@ -1156,6 +1091,13 @@ func (x *Segment) GetId() int32 {
 		return x.Id
 	}
 	return 0
+}
+
+func (x *Segment) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
 }
 
 func (x *Segment) GetStart() float64 {
@@ -1172,57 +1114,59 @@ func (x *Segment) GetEnd() float64 {
 	return 0
 }
 
-func (x *Segment) GetText() string {
-	if x != nil {
-		return x.Text
-	}
-	return ""
-}
-
-func (x *Segment) GetTokens() []*Token {
+func (x *Segment) GetTokens() []int32 {
 	if x != nil {
 		return x.Tokens
 	}
 	return nil
 }
 
-func (x *Segment) GetConfidence() float32 {
+func (x *Segment) GetWords() []*Word {
 	if x != nil {
-		return x.Confidence
+		return x.Words
 	}
-	return 0
+	return nil
 }
 
-// Token represents a word or subword with timing information.
-type Token struct {
+func (x *Segment) GetExtra() *structpb.Struct {
+	if x != nil {
+		return x.Extra
+	}
+	return nil
+}
+
+// Word represents a single word in a segment.
+type Word struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Token text (word or subword).
-	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
-	// Start time in seconds.
+	// Word text.
+	Word string `protobuf:"bytes,1,opt,name=word,proto3" json:"word,omitempty"`
+	// Start time in seconds from the beginning of audio.
 	Start float64 `protobuf:"fixed64,2,opt,name=start,proto3" json:"start,omitempty"`
-	// End time in seconds.
+	// End time in seconds from the beginning of audio.
 	End float64 `protobuf:"fixed64,3,opt,name=end,proto3" json:"end,omitempty"`
-	// Confidence score for this token (0.0-1.0) if available.
-	Confidence    float32 `protobuf:"fixed32,4,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	// Confidence score for this word (0.0-1.0) if available.
+	Probability float32 `protobuf:"fixed32,4,opt,name=probability,proto3" json:"probability,omitempty"`
+	// Backend-specific metadata that doesn't fit the common schema.
+	Extra         *structpb.Struct `protobuf:"bytes,5,opt,name=extra,proto3" json:"extra,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *Token) Reset() {
-	*x = Token{}
-	mi := &file_rook_proto_msgTypes[16]
+func (x *Word) Reset() {
+	*x = Word{}
+	mi := &file_rook_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *Token) String() string {
+func (x *Word) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Token) ProtoMessage() {}
+func (*Word) ProtoMessage() {}
 
-func (x *Token) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[16]
+func (x *Word) ProtoReflect() protoreflect.Message {
+	mi := &file_rook_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1233,93 +1177,44 @@ func (x *Token) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use Token.ProtoReflect.Descriptor instead.
-func (*Token) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{16}
+// Deprecated: Use Word.ProtoReflect.Descriptor instead.
+func (*Word) Descriptor() ([]byte, []int) {
+	return file_rook_proto_rawDescGZIP(), []int{14}
 }
 
-func (x *Token) GetText() string {
+func (x *Word) GetWord() string {
 	if x != nil {
-		return x.Text
+		return x.Word
 	}
 	return ""
 }
 
-func (x *Token) GetStart() float64 {
+func (x *Word) GetStart() float64 {
 	if x != nil {
 		return x.Start
 	}
 	return 0
 }
 
-func (x *Token) GetEnd() float64 {
+func (x *Word) GetEnd() float64 {
 	if x != nil {
 		return x.End
 	}
 	return 0
 }
 
-func (x *Token) GetConfidence() float32 {
+func (x *Word) GetProbability() float32 {
 	if x != nil {
-		return x.Confidence
+		return x.Probability
 	}
 	return 0
 }
 
-// AudioChunk represents a piece of streaming audio.
-type AudioChunk struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Audio data segment.
-	// Should maintain consistent format throughout the stream.
-	Data []byte `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
-	// Indicates this is the final chunk in the stream.
-	Last          bool `protobuf:"varint,2,opt,name=last,proto3" json:"last,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AudioChunk) Reset() {
-	*x = AudioChunk{}
-	mi := &file_rook_proto_msgTypes[17]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AudioChunk) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AudioChunk) ProtoMessage() {}
-
-func (x *AudioChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[17]
+func (x *Word) GetExtra() *structpb.Struct {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AudioChunk.ProtoReflect.Descriptor instead.
-func (*AudioChunk) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{17}
-}
-
-func (x *AudioChunk) GetData() []byte {
-	if x != nil {
-		return x.Data
+		return x.Extra
 	}
 	return nil
-}
-
-func (x *AudioChunk) GetLast() bool {
-	if x != nil {
-		return x.Last
-	}
-	return false
 }
 
 // SynthesisRequest initiates text-to-speech synthesis.
@@ -1330,15 +1225,26 @@ type SynthesisRequest struct {
 	Model string `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
 	// Text to synthesize into speech.
 	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
-	// Optional backend-specific synthesis parameters.
-	Options       *SynthesisOptions `protobuf:"bytes,3,opt,name=options,proto3" json:"options,omitempty"`
+	// Backend-specific parameters as JSON.
+	//
+	// Common parameters include:
+	//   - speed: Speech rate multiplier (e.g., 1.0 = normal, 1.5 = faster)
+	//   - pitch: Pitch adjustment in semitones
+	//   - volume: Volume level (0.0-1.0)
+	//   - sample_rate: Output sample rate in Hz
+	//   - format: Output format hint ("wav", "mp3", etc.)
+	//
+	// Example JSON:
+	//
+	//	{"speed": 1.2, "pitch": 0.5}
+	Parameters    *structpb.Struct `protobuf:"bytes,3,opt,name=parameters,proto3" json:"parameters,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SynthesisRequest) Reset() {
 	*x = SynthesisRequest{}
-	mi := &file_rook_proto_msgTypes[18]
+	mi := &file_rook_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1350,7 +1256,7 @@ func (x *SynthesisRequest) String() string {
 func (*SynthesisRequest) ProtoMessage() {}
 
 func (x *SynthesisRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[18]
+	mi := &file_rook_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1363,7 +1269,7 @@ func (x *SynthesisRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SynthesisRequest.ProtoReflect.Descriptor instead.
 func (*SynthesisRequest) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{18}
+	return file_rook_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SynthesisRequest) GetModel() string {
@@ -1380,64 +1286,7 @@ func (x *SynthesisRequest) GetText() string {
 	return ""
 }
 
-func (x *SynthesisRequest) GetOptions() *SynthesisOptions {
-	if x != nil {
-		return x.Options
-	}
-	return nil
-}
-
-// SynthesisOptions contains backend-specific synthesis parameters.
-type SynthesisOptions struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Backend-specific parameters as JSON.
-	//
-	// Common parameters include:
-	//   - speed: Speech rate multiplier (e.g., 1.0 = normal, 1.5 = faster)
-	//   - pitch: Pitch adjustment in semitones
-	//   - volume: Volume level (0.0-1.0)
-	//   - sample_rate: Output sample rate in Hz
-	//   - format: Output format hint ("wav", "mp3", etc.)
-	//
-	// Example JSON:
-	//
-	//	{"speed": 1.2, "pitch": 0.5}
-	Parameters    *structpb.Struct `protobuf:"bytes,1,opt,name=parameters,proto3" json:"parameters,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SynthesisOptions) Reset() {
-	*x = SynthesisOptions{}
-	mi := &file_rook_proto_msgTypes[19]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SynthesisOptions) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SynthesisOptions) ProtoMessage() {}
-
-func (x *SynthesisOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[19]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SynthesisOptions.ProtoReflect.Descriptor instead.
-func (*SynthesisOptions) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{19}
-}
-
-func (x *SynthesisOptions) GetParameters() *structpb.Struct {
+func (x *SynthesisRequest) GetParameters() *structpb.Struct {
 	if x != nil {
 		return x.Parameters
 	}
@@ -1466,7 +1315,7 @@ type SynthesisResponse struct {
 
 func (x *SynthesisResponse) Reset() {
 	*x = SynthesisResponse{}
-	mi := &file_rook_proto_msgTypes[20]
+	mi := &file_rook_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1478,7 +1327,7 @@ func (x *SynthesisResponse) String() string {
 func (*SynthesisResponse) ProtoMessage() {}
 
 func (x *SynthesisResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[20]
+	mi := &file_rook_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1491,7 +1340,7 @@ func (x *SynthesisResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SynthesisResponse.ProtoReflect.Descriptor instead.
 func (*SynthesisResponse) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{20}
+	return file_rook_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SynthesisResponse) GetAudio() []byte {
@@ -1544,28 +1393,18 @@ type Metadata struct {
 	Backend string `protobuf:"bytes,1,opt,name=backend,proto3" json:"backend,omitempty"`
 	// Full model identifier or path used for inference.
 	Model string `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
-	// Timestamp when inference started.
-	Timestamp *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	// Total duration of inference in seconds.
 	// Includes all processing time from request to response.
-	DurationSeconds float64 `protobuf:"fixed64,4,opt,name=duration_seconds,json=durationSeconds,proto3" json:"duration_seconds,omitempty"`
-	// Backend-specific diagnostic data as JSON.
-	//
-	// May include:
-	//   - Timing breakdowns (prompt processing, generation, etc.)
-	//   - Hardware utilization (GPU memory, CPU usage)
-	//   - Model configuration details
-	//   - Backend version information
-	//
-	// Structure varies by backend implementation.
-	BackendData   []byte `protobuf:"bytes,5,opt,name=backend_data,json=backendData,proto3" json:"backend_data,omitempty"`
+	DurationSeconds float64 `protobuf:"fixed64,3,opt,name=duration_seconds,json=durationSeconds,proto3" json:"duration_seconds,omitempty"`
+	// Backend-specific metadata that doesn't fit the common schema.
+	Extra         *structpb.Struct `protobuf:"bytes,4,opt,name=extra,proto3" json:"extra,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Metadata) Reset() {
 	*x = Metadata{}
-	mi := &file_rook_proto_msgTypes[21]
+	mi := &file_rook_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1577,7 +1416,7 @@ func (x *Metadata) String() string {
 func (*Metadata) ProtoMessage() {}
 
 func (x *Metadata) ProtoReflect() protoreflect.Message {
-	mi := &file_rook_proto_msgTypes[21]
+	mi := &file_rook_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1590,7 +1429,7 @@ func (x *Metadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Metadata.ProtoReflect.Descriptor instead.
 func (*Metadata) Descriptor() ([]byte, []int) {
-	return file_rook_proto_rawDescGZIP(), []int{21}
+	return file_rook_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Metadata) GetBackend() string {
@@ -1607,13 +1446,6 @@ func (x *Metadata) GetModel() string {
 	return ""
 }
 
-func (x *Metadata) GetTimestamp() *timestamppb.Timestamp {
-	if x != nil {
-		return x.Timestamp
-	}
-	return nil
-}
-
 func (x *Metadata) GetDurationSeconds() float64 {
 	if x != nil {
 		return x.DurationSeconds
@@ -1621,9 +1453,9 @@ func (x *Metadata) GetDurationSeconds() float64 {
 	return 0
 }
 
-func (x *Metadata) GetBackendData() []byte {
+func (x *Metadata) GetExtra() *structpb.Struct {
 	if x != nil {
-		return x.BackendData
+		return x.Extra
 	}
 	return nil
 }
@@ -1633,19 +1465,17 @@ var File_rook_proto protoreflect.FileDescriptor
 const file_rook_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
-	"rook.proto\x12\arook.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8d\x01\n" +
+	"rook.proto\x12\arook.v1\x1a\x1cgoogle/protobuf/struct.proto\"\x90\x01\n" +
 	"\x11CompletionRequest\x12\x14\n" +
 	"\x05model\x18\x01 \x01(\tR\x05model\x12,\n" +
-	"\bmessages\x18\x02 \x03(\v2\x10.rook.v1.MessageR\bmessages\x124\n" +
-	"\aoptions\x18\x03 \x01(\v2\x1a.rook.v1.CompletionOptionsR\aoptions\"K\n" +
+	"\bmessages\x18\x02 \x03(\v2\x10.rook.v1.MessageR\bmessages\x127\n" +
+	"\n" +
+	"parameters\x18\x03 \x01(\v2\x17.google.protobuf.StructR\n" +
+	"parameters\"K\n" +
 	"\aMessage\x12\x12\n" +
 	"\x04role\x18\x01 \x01(\tR\x04role\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"L\n" +
-	"\x11CompletionOptions\x127\n" +
-	"\n" +
-	"parameters\x18\x01 \x01(\v2\x17.google.protobuf.StructR\n" +
-	"parameters\"\xec\x01\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\"\xec\x01\n" +
 	"\x12CompletionResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06object\x18\x02 \x01(\tR\x06object\x12\x18\n" +
@@ -1694,46 +1524,37 @@ const file_rook_proto_rawDesc = "" +
 	"\x14TranscriptionRequest\x12\x14\n" +
 	"\x05model\x18\x01 \x01(\tR\x05model\x12\x14\n" +
 	"\x05audio\x18\x02 \x01(\fR\x05audio\x127\n" +
-	"\aoptions\x18\x03 \x01(\v2\x1d.rook.v1.TranscriptionOptionsR\aoptions\"O\n" +
-	"\x14TranscriptionOptions\x127\n" +
 	"\n" +
-	"parameters\x18\x01 \x01(\v2\x17.google.protobuf.StructR\n" +
-	"parameters\"\xc4\x01\n" +
+	"parameters\x18\x03 \x01(\v2\x17.google.protobuf.StructR\n" +
+	"parameters\"\xc5\x02\n" +
 	"\x15TranscriptionResponse\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text\x12,\n" +
-	"\bsegments\x18\x02 \x03(\v2\x10.rook.v1.SegmentR\bsegments\x12\x1a\n" +
-	"\blanguage\x18\x03 \x01(\tR\blanguage\x12\x1e\n" +
-	"\n" +
-	"confidence\x18\x04 \x01(\x02R\n" +
-	"confidence\x12-\n" +
-	"\bmetadata\x18\x05 \x01(\v2\x11.rook.v1.MetadataR\bmetadata\"\x9d\x01\n" +
+	"\x04task\x18\x01 \x01(\tR\x04task\x12\x1a\n" +
+	"\blanguage\x18\x02 \x01(\tR\blanguage\x12\x1a\n" +
+	"\bduration\x18\x03 \x01(\x02R\bduration\x12\x12\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\x12,\n" +
+	"\bsegments\x18\x05 \x03(\v2\x10.rook.v1.SegmentR\bsegments\x12+\n" +
+	"\x11detected_language\x18\x06 \x01(\tR\x10detectedLanguage\x12B\n" +
+	"\x1ddetected_language_probability\x18\a \x01(\x02R\x1bdetectedLanguageProbability\x12-\n" +
+	"\bmetadata\x18\b \x01(\v2\x11.rook.v1.MetadataR\bmetadata\"\xc1\x01\n" +
 	"\aSegment\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x14\n" +
+	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x14\n" +
+	"\x05start\x18\x03 \x01(\x01R\x05start\x12\x10\n" +
+	"\x03end\x18\x04 \x01(\x01R\x03end\x12\x16\n" +
+	"\x06tokens\x18\x05 \x03(\x05R\x06tokens\x12#\n" +
+	"\x05words\x18\x06 \x03(\v2\r.rook.v1.WordR\x05words\x12-\n" +
+	"\x05extra\x18\a \x01(\v2\x17.google.protobuf.StructR\x05extra\"\x93\x01\n" +
+	"\x04Word\x12\x12\n" +
+	"\x04word\x18\x01 \x01(\tR\x04word\x12\x14\n" +
 	"\x05start\x18\x02 \x01(\x01R\x05start\x12\x10\n" +
-	"\x03end\x18\x03 \x01(\x01R\x03end\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text\x12&\n" +
-	"\x06tokens\x18\x05 \x03(\v2\x0e.rook.v1.TokenR\x06tokens\x12\x1e\n" +
-	"\n" +
-	"confidence\x18\x06 \x01(\x02R\n" +
-	"confidence\"c\n" +
-	"\x05Token\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text\x12\x14\n" +
-	"\x05start\x18\x02 \x01(\x01R\x05start\x12\x10\n" +
-	"\x03end\x18\x03 \x01(\x01R\x03end\x12\x1e\n" +
-	"\n" +
-	"confidence\x18\x04 \x01(\x02R\n" +
-	"confidence\"4\n" +
-	"\n" +
-	"AudioChunk\x12\x12\n" +
-	"\x04data\x18\x01 \x01(\fR\x04data\x12\x12\n" +
-	"\x04last\x18\x02 \x01(\bR\x04last\"q\n" +
+	"\x03end\x18\x03 \x01(\x01R\x03end\x12 \n" +
+	"\vprobability\x18\x04 \x01(\x02R\vprobability\x12-\n" +
+	"\x05extra\x18\x05 \x01(\v2\x17.google.protobuf.StructR\x05extra\"u\n" +
 	"\x10SynthesisRequest\x12\x14\n" +
 	"\x05model\x18\x01 \x01(\tR\x05model\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\x123\n" +
-	"\aoptions\x18\x03 \x01(\v2\x19.rook.v1.SynthesisOptionsR\aoptions\"K\n" +
-	"\x10SynthesisOptions\x127\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x127\n" +
 	"\n" +
-	"parameters\x18\x01 \x01(\v2\x17.google.protobuf.StructR\n" +
+	"parameters\x18\x03 \x01(\v2\x17.google.protobuf.StructR\n" +
 	"parameters\"\xc9\x01\n" +
 	"\x11SynthesisResponse\x12\x14\n" +
 	"\x05audio\x18\x01 \x01(\fR\x05audio\x12\x16\n" +
@@ -1742,22 +1563,20 @@ const file_rook_proto_rawDesc = "" +
 	"sampleRate\x12\x1a\n" +
 	"\bchannels\x18\x04 \x01(\x05R\bchannels\x12\x1a\n" +
 	"\bduration\x18\x05 \x01(\x01R\bduration\x12-\n" +
-	"\bmetadata\x18\x06 \x01(\v2\x11.rook.v1.MetadataR\bmetadata\"\xc2\x01\n" +
+	"\bmetadata\x18\x06 \x01(\v2\x11.rook.v1.MetadataR\bmetadata\"\x94\x01\n" +
 	"\bMetadata\x12\x18\n" +
 	"\abackend\x18\x01 \x01(\tR\abackend\x12\x14\n" +
-	"\x05model\x18\x02 \x01(\tR\x05model\x128\n" +
-	"\ttimestamp\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\x12)\n" +
-	"\x10duration_seconds\x18\x04 \x01(\x01R\x0fdurationSeconds\x12!\n" +
-	"\fbackend_data\x18\x05 \x01(\fR\vbackendData2\x9b\x01\n" +
+	"\x05model\x18\x02 \x01(\tR\x05model\x12)\n" +
+	"\x10duration_seconds\x18\x03 \x01(\x01R\x0fdurationSeconds\x12-\n" +
+	"\x05extra\x18\x04 \x01(\v2\x17.google.protobuf.StructR\x05extra2\x9b\x01\n" +
 	"\n" +
 	"LLMService\x12C\n" +
 	"\bComplete\x12\x1a.rook.v1.CompletionRequest\x1a\x1b.rook.v1.CompletionResponse\x12H\n" +
-	"\x0eCompleteStream\x12\x1a.rook.v1.CompletionRequest\x1a\x18.rook.v1.CompletionChunk0\x012\xa4\x01\n" +
+	"\x0eCompleteStream\x12\x1a.rook.v1.CompletionRequest\x1a\x18.rook.v1.CompletionChunk0\x012Y\n" +
 	"\n" +
 	"STTService\x12K\n" +
 	"\n" +
-	"Transcribe\x12\x1d.rook.v1.TranscriptionRequest\x1a\x1e.rook.v1.TranscriptionResponse\x12I\n" +
-	"\x10TranscribeStream\x12\x13.rook.v1.AudioChunk\x1a\x1e.rook.v1.TranscriptionResponse(\x012Q\n" +
+	"Transcribe\x12\x1d.rook.v1.TranscriptionRequest\x1a\x1e.rook.v1.TranscriptionResponse2Q\n" +
 	"\n" +
 	"TTSService\x12C\n" +
 	"\n" +
@@ -1777,72 +1596,64 @@ func file_rook_proto_rawDescGZIP() []byte {
 	return file_rook_proto_rawDescData
 }
 
-var file_rook_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_rook_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_rook_proto_goTypes = []any{
 	(*CompletionRequest)(nil),     // 0: rook.v1.CompletionRequest
 	(*Message)(nil),               // 1: rook.v1.Message
-	(*CompletionOptions)(nil),     // 2: rook.v1.CompletionOptions
-	(*CompletionResponse)(nil),    // 3: rook.v1.CompletionResponse
-	(*Choice)(nil),                // 4: rook.v1.Choice
-	(*Usage)(nil),                 // 5: rook.v1.Usage
-	(*CompletionChunk)(nil),       // 6: rook.v1.CompletionChunk
-	(*ChunkData)(nil),             // 7: rook.v1.ChunkData
-	(*ChunkChoice)(nil),           // 8: rook.v1.ChunkChoice
-	(*ChunkDelta)(nil),            // 9: rook.v1.ChunkDelta
-	(*ChunkComplete)(nil),         // 10: rook.v1.ChunkComplete
-	(*ChunkError)(nil),            // 11: rook.v1.ChunkError
-	(*TranscriptionRequest)(nil),  // 12: rook.v1.TranscriptionRequest
-	(*TranscriptionOptions)(nil),  // 13: rook.v1.TranscriptionOptions
-	(*TranscriptionResponse)(nil), // 14: rook.v1.TranscriptionResponse
-	(*Segment)(nil),               // 15: rook.v1.Segment
-	(*Token)(nil),                 // 16: rook.v1.Token
-	(*AudioChunk)(nil),            // 17: rook.v1.AudioChunk
-	(*SynthesisRequest)(nil),      // 18: rook.v1.SynthesisRequest
-	(*SynthesisOptions)(nil),      // 19: rook.v1.SynthesisOptions
-	(*SynthesisResponse)(nil),     // 20: rook.v1.SynthesisResponse
-	(*Metadata)(nil),              // 21: rook.v1.Metadata
-	(*structpb.Struct)(nil),       // 22: google.protobuf.Struct
-	(*timestamppb.Timestamp)(nil), // 23: google.protobuf.Timestamp
+	(*CompletionResponse)(nil),    // 2: rook.v1.CompletionResponse
+	(*Choice)(nil),                // 3: rook.v1.Choice
+	(*Usage)(nil),                 // 4: rook.v1.Usage
+	(*CompletionChunk)(nil),       // 5: rook.v1.CompletionChunk
+	(*ChunkData)(nil),             // 6: rook.v1.ChunkData
+	(*ChunkChoice)(nil),           // 7: rook.v1.ChunkChoice
+	(*ChunkDelta)(nil),            // 8: rook.v1.ChunkDelta
+	(*ChunkComplete)(nil),         // 9: rook.v1.ChunkComplete
+	(*ChunkError)(nil),            // 10: rook.v1.ChunkError
+	(*TranscriptionRequest)(nil),  // 11: rook.v1.TranscriptionRequest
+	(*TranscriptionResponse)(nil), // 12: rook.v1.TranscriptionResponse
+	(*Segment)(nil),               // 13: rook.v1.Segment
+	(*Word)(nil),                  // 14: rook.v1.Word
+	(*SynthesisRequest)(nil),      // 15: rook.v1.SynthesisRequest
+	(*SynthesisResponse)(nil),     // 16: rook.v1.SynthesisResponse
+	(*Metadata)(nil),              // 17: rook.v1.Metadata
+	(*structpb.Struct)(nil),       // 18: google.protobuf.Struct
 }
 var file_rook_proto_depIdxs = []int32{
 	1,  // 0: rook.v1.CompletionRequest.messages:type_name -> rook.v1.Message
-	2,  // 1: rook.v1.CompletionRequest.options:type_name -> rook.v1.CompletionOptions
-	22, // 2: rook.v1.CompletionOptions.parameters:type_name -> google.protobuf.Struct
-	4,  // 3: rook.v1.CompletionResponse.choices:type_name -> rook.v1.Choice
-	5,  // 4: rook.v1.CompletionResponse.usage:type_name -> rook.v1.Usage
-	21, // 5: rook.v1.CompletionResponse.metadata:type_name -> rook.v1.Metadata
-	1,  // 6: rook.v1.Choice.message:type_name -> rook.v1.Message
-	7,  // 7: rook.v1.CompletionChunk.data:type_name -> rook.v1.ChunkData
-	10, // 8: rook.v1.CompletionChunk.complete:type_name -> rook.v1.ChunkComplete
-	11, // 9: rook.v1.CompletionChunk.error:type_name -> rook.v1.ChunkError
-	8,  // 10: rook.v1.ChunkData.choices:type_name -> rook.v1.ChunkChoice
-	9,  // 11: rook.v1.ChunkChoice.delta:type_name -> rook.v1.ChunkDelta
-	5,  // 12: rook.v1.ChunkComplete.usage:type_name -> rook.v1.Usage
-	21, // 13: rook.v1.ChunkComplete.metadata:type_name -> rook.v1.Metadata
-	13, // 14: rook.v1.TranscriptionRequest.options:type_name -> rook.v1.TranscriptionOptions
-	22, // 15: rook.v1.TranscriptionOptions.parameters:type_name -> google.protobuf.Struct
-	15, // 16: rook.v1.TranscriptionResponse.segments:type_name -> rook.v1.Segment
-	21, // 17: rook.v1.TranscriptionResponse.metadata:type_name -> rook.v1.Metadata
-	16, // 18: rook.v1.Segment.tokens:type_name -> rook.v1.Token
-	19, // 19: rook.v1.SynthesisRequest.options:type_name -> rook.v1.SynthesisOptions
-	22, // 20: rook.v1.SynthesisOptions.parameters:type_name -> google.protobuf.Struct
-	21, // 21: rook.v1.SynthesisResponse.metadata:type_name -> rook.v1.Metadata
-	23, // 22: rook.v1.Metadata.timestamp:type_name -> google.protobuf.Timestamp
-	0,  // 23: rook.v1.LLMService.Complete:input_type -> rook.v1.CompletionRequest
-	0,  // 24: rook.v1.LLMService.CompleteStream:input_type -> rook.v1.CompletionRequest
-	12, // 25: rook.v1.STTService.Transcribe:input_type -> rook.v1.TranscriptionRequest
-	17, // 26: rook.v1.STTService.TranscribeStream:input_type -> rook.v1.AudioChunk
-	18, // 27: rook.v1.TTSService.Synthesize:input_type -> rook.v1.SynthesisRequest
-	3,  // 28: rook.v1.LLMService.Complete:output_type -> rook.v1.CompletionResponse
-	6,  // 29: rook.v1.LLMService.CompleteStream:output_type -> rook.v1.CompletionChunk
-	14, // 30: rook.v1.STTService.Transcribe:output_type -> rook.v1.TranscriptionResponse
-	14, // 31: rook.v1.STTService.TranscribeStream:output_type -> rook.v1.TranscriptionResponse
-	20, // 32: rook.v1.TTSService.Synthesize:output_type -> rook.v1.SynthesisResponse
-	28, // [28:33] is the sub-list for method output_type
-	23, // [23:28] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	18, // 1: rook.v1.CompletionRequest.parameters:type_name -> google.protobuf.Struct
+	3,  // 2: rook.v1.CompletionResponse.choices:type_name -> rook.v1.Choice
+	4,  // 3: rook.v1.CompletionResponse.usage:type_name -> rook.v1.Usage
+	17, // 4: rook.v1.CompletionResponse.metadata:type_name -> rook.v1.Metadata
+	1,  // 5: rook.v1.Choice.message:type_name -> rook.v1.Message
+	6,  // 6: rook.v1.CompletionChunk.data:type_name -> rook.v1.ChunkData
+	9,  // 7: rook.v1.CompletionChunk.complete:type_name -> rook.v1.ChunkComplete
+	10, // 8: rook.v1.CompletionChunk.error:type_name -> rook.v1.ChunkError
+	7,  // 9: rook.v1.ChunkData.choices:type_name -> rook.v1.ChunkChoice
+	8,  // 10: rook.v1.ChunkChoice.delta:type_name -> rook.v1.ChunkDelta
+	4,  // 11: rook.v1.ChunkComplete.usage:type_name -> rook.v1.Usage
+	17, // 12: rook.v1.ChunkComplete.metadata:type_name -> rook.v1.Metadata
+	18, // 13: rook.v1.TranscriptionRequest.parameters:type_name -> google.protobuf.Struct
+	13, // 14: rook.v1.TranscriptionResponse.segments:type_name -> rook.v1.Segment
+	17, // 15: rook.v1.TranscriptionResponse.metadata:type_name -> rook.v1.Metadata
+	14, // 16: rook.v1.Segment.words:type_name -> rook.v1.Word
+	18, // 17: rook.v1.Segment.extra:type_name -> google.protobuf.Struct
+	18, // 18: rook.v1.Word.extra:type_name -> google.protobuf.Struct
+	18, // 19: rook.v1.SynthesisRequest.parameters:type_name -> google.protobuf.Struct
+	17, // 20: rook.v1.SynthesisResponse.metadata:type_name -> rook.v1.Metadata
+	18, // 21: rook.v1.Metadata.extra:type_name -> google.protobuf.Struct
+	0,  // 22: rook.v1.LLMService.Complete:input_type -> rook.v1.CompletionRequest
+	0,  // 23: rook.v1.LLMService.CompleteStream:input_type -> rook.v1.CompletionRequest
+	11, // 24: rook.v1.STTService.Transcribe:input_type -> rook.v1.TranscriptionRequest
+	15, // 25: rook.v1.TTSService.Synthesize:input_type -> rook.v1.SynthesisRequest
+	2,  // 26: rook.v1.LLMService.Complete:output_type -> rook.v1.CompletionResponse
+	5,  // 27: rook.v1.LLMService.CompleteStream:output_type -> rook.v1.CompletionChunk
+	12, // 28: rook.v1.STTService.Transcribe:output_type -> rook.v1.TranscriptionResponse
+	16, // 29: rook.v1.TTSService.Synthesize:output_type -> rook.v1.SynthesisResponse
+	26, // [26:30] is the sub-list for method output_type
+	22, // [22:26] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_rook_proto_init() }
@@ -1850,7 +1661,7 @@ func file_rook_proto_init() {
 	if File_rook_proto != nil {
 		return
 	}
-	file_rook_proto_msgTypes[6].OneofWrappers = []any{
+	file_rook_proto_msgTypes[5].OneofWrappers = []any{
 		(*CompletionChunk_Data)(nil),
 		(*CompletionChunk_Complete)(nil),
 		(*CompletionChunk_Error)(nil),
@@ -1861,7 +1672,7 @@ func file_rook_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rook_proto_rawDesc), len(file_rook_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   3,
 		},
