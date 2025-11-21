@@ -40,11 +40,11 @@ build_backend() {
 }
 
 # llama.cpp
-build_backend "llama" "$BUILD_TYPE" "$BACKENDS_DIR/llama/Dockerfile" \
+build_backend "llama.cpp" "$BUILD_TYPE" "$BACKENDS_DIR/llamacpp/Dockerfile" \
     --build-arg BUILD_TYPE="$BUILD_TYPE"
 
 # whisper.cpp
-build_backend "whisper" "$BUILD_TYPE" "$BACKENDS_DIR/whisper/Dockerfile" \
+build_backend "whisper.cpp" "$BUILD_TYPE" "$BACKENDS_DIR/whispercpp/Dockerfile" \
     --build-arg BUILD_TYPE="$BUILD_TYPE"
 
 # piper (CPU only)
