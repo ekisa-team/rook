@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=jsonschema/rook.v1.schema.json
+
+# This is an example rook configuration file. Run task install to create a rook.dev.yaml file based on this.
+
+version: "1"
+
+models:
+  qwen2.5-1.5b-instruct-q4_k_m:
+    type: llm
+    backend: llama.cpp
+    source:
+      huggingface:
+        repo: Qwen/Qwen2.5-1.5B-Instruct-GGUF
+        include: ["qwen2.5-1.5b-instruct-q4_k_m.gguf"]
+
+  whisper-tiny:
+    type: stt
+    backend: whisper.cpp
+    source:
+      huggingface:
+        repo: ggerganov/whisper.cpp
+        include: ["ggml-tiny.bin"]
+    tags: [multilingual, streaming]
+
+  piper-en-us-lessac-high:
+    type: tts
+    backend: piper
+    source:
+      huggingface:
+        repo: rhasspy/piper-voices
+        include: ["en/en_US/lessac/high/*"]
+    tags: [english, us, broadcast-quality, high-quality]

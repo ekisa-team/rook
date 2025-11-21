@@ -59,8 +59,8 @@ type Instance struct {
 	Error    string              `json:"error,omitempty"`
 }
 
-// NewModelInstance creates a new model instance.
-func NewModelInstance(cfg *config.ModelConfig, id, path string) *Instance {
+// NewInstance creates a new model instance.
+func NewInstance(cfg *config.ModelConfig, id, path string) *Instance {
 	return &Instance{
 		ID:     id,
 		Path:   path,

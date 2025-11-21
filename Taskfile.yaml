@@ -58,6 +58,7 @@ tasks:
       - go install github.com/evilmartians/lefthook@latest
       - go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
       - go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+      - cp -n rook.example.yaml rook.dev.yaml
 
   install-backends:
     desc: "Install all backend binaries (default: CPU)"
@@ -93,7 +94,7 @@ tasks:
     cmds:
       - >
         go run ./cmd/rook
-        --config rook.yaml
+        --config rook.dev.yaml
         --schema jsonschema/rook.v1.schema.json
         --llama-bin .rook/backends/llama-cpu/llama-server
         --whisper-bin .rook/backends/whisper-cpu/whisper-server
@@ -104,7 +105,7 @@ tasks:
     cmds:
       - >
         go run ./cmd/rook
-        --config rook.yaml
+        --config rook.dev.yaml
         --schema jsonschema/rook.v1.schema.json
         --llama-bin .rook/backends/llama-cuda/llama-server
         --whisper-bin .rook/backends/whisper-cuda/whisper-server

@@ -5,7 +5,7 @@
   "description": "Top-level configuration for rook.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "models", "services"],
+  "required": ["version", "models"],
 
   "properties": {
     "version": {
@@ -14,39 +14,20 @@
       "description": "Config version"
     },
 
-    "storage": {
-      "$ref": "#/$defs/StorageConfig"
-    },
-
     "models": {
       "type": "object",
       "description": "Named model definitions. Key is model ID.",
       "additionalProperties": {
         "$ref": "#/$defs/ModelConfig"
       }
-    },
-
-    "services": {
-      "$ref": "#/$defs/ServicesConfig"
     }
   },
 
   "$defs": {
-    "StorageConfig": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "models_dir": {
-          "type": "string",
-          "description": "Local directory to store downloaded models."
-        }
-      }
-    },
-
     "ModelConfig": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "backend", "source", "order"],
+      "required": ["type", "backend", "source"],
       "properties": {
         "type": {
           "type": "string",
@@ -60,15 +41,14 @@
         "source": {
           "$ref": "#/$defs/ModelSource"
         },
-        "order": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Display order in UI. Lower = appears first."
-        },
         "tags": {
           "type": "array",
           "items": { "type": "string" },
           "description": "Tags for filtering or grouping in UI (e.g., ['multilingual', 'streaming'])."
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
         }
       }
     },
@@ -128,60 +108,6 @@
           "type": "integer",
           "default": 8,
           "description": "Maximum number of parallel download workers."
-        }
-      }
-    },
-
-    "ProfileConfig": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["compute_type", "display_name"],
-      "properties": {
-        "compute_type": {
-          "type": "string",
-          "enum": ["int8", "int8_float32", "int8_float16", "int8_bfloat16", "int16", "float16", "bfloat16", "float32"],
-          "description": "Quantization type to use for inference."
-        },
-        "display_name": {
-          "type": "string",
-          "description": "Human-readable name for users or admins."
-        },
-        "description": {
-          "type": "string",
-          "description": "Human-readable description for users or admins."
-        }
-      }
-    },
-
-    "ServicesConfig": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "llm": {
-          "$ref": "#/$defs/ServiceAssignment"
-        },
-        "nlu": {
-          "$ref": "#/$defs/ServiceAssignment"
-        },
-        "stt": {
-          "$ref": "#/$defs/ServiceAssignment"
-        },
-        "tts": {
-          "$ref": "#/$defs/ServiceAssignment"
-        }
-      }
-    },
-
-    "ServiceAssignment": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["models"],
-      "properties": {
-        "models": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "List of model IDs this service should load.",
-          "minItems": 0
         }
       }
     }

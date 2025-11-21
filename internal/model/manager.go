@@ -39,27 +39,12 @@ func (m *Manager) LoadModelsFromConfig(ctx context.Context, cfg *config.Config) 
 
 	m.registry = NewRegistry()
 
-	assignedModels := map[string]bool{}
-	for _, model := range cfg.Services.LLM.Models {
-		assignedModels[model] = true
-	}
-	for _, model := range cfg.Services.STT.Models {
-		assignedModels[model] = true
-	}
-	for _, model := range cfg.Services.TTS.Models {
-		assignedModels[model] = true
-	}
-	for _, model := range cfg.Services.NLU.Models {
-		assignedModels[model] = true
-	}
-
-	modelsPath := resolveModelsPath(cfg)
+	modelsPath := resolveModelsPath()
 	if err := source.EnsureModelsDirectory(modelsPath); err != nil {
 		return fmt.Errorf("manager: failed to prepare models directory %s: %w", modelsPath, err)
 	}
 
-	loadedKeys := map[string]bool{}
-	for modelID := range assignedModels {
+	for modelID := range cfg.Models {
 		modelConfig, ok := cfg.Models[modelID]
 		if !ok {
 			slog.Warn("Model not found in config", "model_id", modelID)
@@ -81,21 +66,11 @@ func (m *Manager) LoadModelsFromConfig(ctx context.Context, cfg *config.Config) 
 			return fmt.Errorf("manager: failed to download model %s into %s: %w", modelID, modelsPath, err)
 		}
 
-		instance := NewModelInstance(&modelConfig, modelID, downloadPath)
-		loadedKeys[modelID] = true
+		instance := NewInstance(&modelConfig, modelID, downloadPath)
 		m.registry.Set(instance)
-		instance.SetStatus(StatusUnloaded)
+		instance.SetStatus(StatusLoaded)
 
 		slog.Info("Model loaded into registry", "model_id", modelID, "download_path", downloadPath)
-	}
-
-	// Delete unloaded models from the registry (if any)
-	current := m.registry.List()
-	for _, instance := range current {
-		if !loadedKeys[instance.ID] {
-			m.registry.Delete(instance.ID)
-			slog.Info("Model unloaded successfully", "model_entry", instance.ID)
-		}
 	}
 
 	return nil
@@ -104,14 +79,11 @@ func (m *Manager) LoadModelsFromConfig(ctx context.Context, cfg *config.Config) 
 // resolveModelsPath returns the path to the models directory.
 // Precedence:
 // 1. RELIC_MODELS_PATH environment variable.
-// 2. ModelsDir field in the config.
-// 3. Default models path.
-func resolveModelsPath(cfg *config.Config) string {
+// 2. Default models path.
+func resolveModelsPath() string {
 	if p := os.Getenv(envvar.RookModelsPath); p != "" {
 		return xfs.ExpandTilde(p)
 	}
-	if cfg.Storage.ModelsDir != "" {
-		return xfs.ExpandTilde(cfg.Storage.ModelsDir)
-	}
+
 	return xfs.ExpandTilde(config.DefaultModelsPath())
 }

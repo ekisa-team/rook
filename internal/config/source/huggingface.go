@@ -113,15 +113,11 @@ func (d *HuggingFaceDownloader) Download(ctx context.Context, modelConfig *confi
 }
 
 // resolveModelPath finds the actual model file based on include patterns.
-// If no include patterns or multiple files match, returns the base directory.
-// If a single specific file is matched, returns that file path.
 func resolveModelPath(baseDir string, includePatterns []string) string {
-	// If no include patterns, return the directory
 	if len(includePatterns) == 0 {
 		return baseDir
 	}
 
-	// Collect all matching files
 	var allMatches []string
 	for _, pattern := range includePatterns {
 		fullPattern := filepath.Join(baseDir, pattern)
@@ -139,7 +135,6 @@ func resolveModelPath(baseDir string, includePatterns []string) string {
 		return baseDir
 	}
 
-	// Filter out directories, keep only files
 	var fileMatches []string
 	for _, match := range allMatches {
 		info, err := os.Stat(match)
@@ -152,24 +147,20 @@ func resolveModelPath(baseDir string, includePatterns []string) string {
 	}
 
 	if len(fileMatches) == 0 {
-		// Only directories matched, return base directory
 		return baseDir
 	}
 
 	if len(fileMatches) == 1 {
-		// Single file matched,this is the model file
 		slog.Info("Resolved model file", "path", fileMatches[0])
 		return fileMatches[0]
 	}
 
-	// Multiple files matched, try to find the primary model file
 	modelFile := findPrimaryModelFile(fileMatches)
 	if modelFile != "" {
 		slog.Info("Resolved primary model file from multiple matches", "path", modelFile, "total_matches", len(fileMatches))
 		return modelFile
 	}
 
-	// Can't determine primary file, return base directory and let backend handle it
 	slog.Warn("Multiple files matched, using base directory", "count", len(fileMatches), "files", fileMatches)
 	return baseDir
 }
@@ -189,7 +180,7 @@ func findPrimaryModelFile(files []string) string {
 		".h5",          // HDF5 (Keras)
 	}
 
-	// First pass: look for files with priority extensions
+	// first: exact extension match
 	for _, ext := range extensions {
 		for _, file := range files {
 			if strings.HasSuffix(strings.ToLower(file), ext) {
@@ -198,7 +189,7 @@ func findPrimaryModelFile(files []string) string {
 		}
 	}
 
-	// Second pass: look for specific patterns indicating primary model
+	// second: heuristic patterns
 	patterns := []string{"model", "checkpoint", "weights"}
 	for _, pattern := range patterns {
 		for _, file := range files {
@@ -209,6 +200,5 @@ func findPrimaryModelFile(files []string) string {
 		}
 	}
 
-	// No clear primary file found
 	return ""
 }

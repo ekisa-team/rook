@@ -45,22 +45,3 @@ version: "1"
 #         include: ["en/en_US/amy/low/*"]
 #     tags: [english, us, low-quality]
 models: {}
-
-# Services exposed by rook and the models backing each one
-#
-# Each service can have multiple models. The first model in the list
-# will be used by default, unless specified otherwise in the API request.
-#
-# Available services:
-#   - llm: Language model inference
-#   - stt: Speech-to-text transcription
-#   - tts: Text-to-speech synthesis
-services:
-  llm:
-    models: []
-
-  stt:
-    models: []
-
-  tts:
-    models: []

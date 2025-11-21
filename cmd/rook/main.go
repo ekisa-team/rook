@@ -19,8 +19,6 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/go-chi/httplog/v3"
-	rookgrpc "github.com/ju4n97/rook/api/grpc"
-	rookhttp "github.com/ju4n97/rook/api/http"
 	"github.com/ju4n97/rook/backends/llamacpp"
 	"github.com/ju4n97/rook/backends/whispercpp"
 	"github.com/ju4n97/rook/internal/backend"
@@ -28,6 +26,8 @@ import (
 	"github.com/ju4n97/rook/internal/logger"
 	"github.com/ju4n97/rook/internal/model"
 	rookv1 "github.com/ju4n97/rook/rook-api/rook/v1"
+	rookgrpc "github.com/ju4n97/rook/server/grpc"
+	rookhttp "github.com/ju4n97/rook/server/http"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
 )

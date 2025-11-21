@@ -47,3 +47,4 @@ __debug_bin*
 
 # Project-specific
 .rook
+rook.dev.yaml

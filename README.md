@@ -57,7 +57,7 @@ version: "1"
 
 # Models that rook will fetch and make available locally
 models:
-    llama-cpp-qwen2.5-1.5b-instruct:
+    qwen2.5-1.5b-instruct-q4_k_m:
         type: llm
         backend: llama.cpp
         source:
@@ -65,7 +65,7 @@ models:
                 repo: Qwen/Qwen2.5-1.5B-Instruct-GGUF
                 include: ["qwen2.5-1.5b-instruct-q4_k_m.gguf"]
 
-    whisper-cpp-small:
+    whisper-small:
         type: stt
         backend: whisper.cpp
         source:
@@ -82,15 +82,6 @@ models:
                 repo: rhasspy/piper-voices
                 include: ["es/es_AR/daniela/high/*"]
         tags: [spanish, argentina, high-quality]
-
-# Services exposed by rook and the models backing each one
-services:
-    llm:
-        models: [llama-cpp-qwen2.5-1.5b-instruct]
-    stt:
-        models: [whisper-cpp-small]
-    tts:
-        models: [piper-es-ar-daniela]
 ```
 
 ### Environment variables
