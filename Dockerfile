@@ -12,6 +12,8 @@ ARG BUILD_TYPE
 WORKDIR /build
 
 COPY go.mod go.sum ./
+COPY rook-api ./rook-api
+
 RUN go mod download
 
 COPY . .
