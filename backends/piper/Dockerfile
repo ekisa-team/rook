@@ -1,30 +1,52 @@
 # syntax=docker/dockerfile:1
-ARG PIPER_VERSION=2023.11.14-2
-ARG UBUNTU_VERSION=24.04
+ARG PYTHON_VERSION=3.13
+ARG BUILD_TYPE=cpu
 
 # ============================================================================
-# Stage 1: Fetch pre-built piper release
+# Stage 1: Build standalone executable with shiv
 # ============================================================================
-FROM ubuntu:${UBUNTU_VERSION} AS downloader
-ARG PIPER_VERSION
+FROM python:${PYTHON_VERSION}-slim AS builder
 
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-    curl \
-    ca-certificates && \
-    rm -rf /var/lib/apt/lists/*
+WORKDIR /build
 
-WORKDIR /download
+# install shiv and uv
+RUN pip install --no-cache-dir shiv uv
 
-RUN curl -fsSL "https://github.com/rhasspy/piper/releases/download/${PIPER_VERSION}/piper_linux_x86_64.tar.gz" | \
-    tar xz --strip-components=1
+# copy application files
+COPY backends/piper/server/pyproject.toml backends/piper/server/uv.lock* ./
+COPY backends/piper/server/main.py ./
+
+# create a temporary directory for dependencies
+RUN mkdir -p site-packages
+
+# install dependencies using uv into site-packages
+RUN uv pip install --target site-packages --no-cache -r pyproject.toml
+
+# copy main.py into site-packages
+RUN cp main.py site-packages/
+
+# create the shiv executable
+# -o: output file
+# -e: entry point (module:function)
+# -p: python interpreter to use
+# --site-packages: directory containing dependencies
+# --compressed: compress the zipapp
+RUN shiv \
+    --site-packages site-packages \
+    --compressed \
+    -p '/usr/bin/env python3' \
+    -e main:main \
+    -o piper-server
+
+RUN chmod +x piper-server
+
+RUN ls -lh piper-server
 
 # ============================================================================
-# Stage 2: Collect all piper binaries and dependencies
+# Stage 2: Extract binary
 # ============================================================================
 FROM scratch AS export
 
-# copy all piper files (binary + shared libraries + data)
-COPY --from=downloader /download/ /
+COPY --from=builder /build/piper-server /piper-server
 
 CMD ["/bin/true"]

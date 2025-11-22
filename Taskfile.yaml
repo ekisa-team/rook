@@ -96,9 +96,9 @@ tasks:
         go run ./cmd/rook
         --config rook.dev.yaml
         --schema jsonschema/rook.v1.schema.json
-        --llama-bin .rook/backends/llama-cpu/llama-server
-        --whisper-bin .rook/backends/whisper-cpu/whisper-server
-        --piper-bin .rook/backends/piper-cpu/piper
+        --llama-server-bin .rook/backends/llama-cpu/llama-server
+        --whisper-server-bin .rook/backends/whisper-cpu/whisper-server
+        --piper-server-bin .rook/backends/piper-cpu/piper-server
 
   dev-cuda:
     desc: Start rook in dev mode with CUDA backends
@@ -107,9 +107,9 @@ tasks:
         go run ./cmd/rook
         --config rook.dev.yaml
         --schema jsonschema/rook.v1.schema.json
-        --llama-bin .rook/backends/llama-cuda/llama-server
-        --whisper-bin .rook/backends/whisper-cuda/whisper-server
-        --piper-bin .rook/backends/piper-cpu/piper
+        --llama-server-bin .rook/backends/llama-cuda/llama-server
+        --whisper-server-bin .rook/backends/whisper-cuda/whisper-server
+        --piper-server-bin .rook/backends/piper-cpu/piper-server
 
   # =============================================================================
   # TESTING

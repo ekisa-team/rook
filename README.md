@@ -7,9 +7,11 @@
 [![go.dev reference](https://img.shields.io/badge/go.dev-reference-007d9c)](https://pkg.go.dev/github.com/ju4n97/rook/rook-go)
 
 > [!IMPORTANT]
-> In development. Certain parts may not work yet. The API design is driven by production voice assistant use cases I currently have, but built for general-purpose AI applications.
+> Rook is under development. Interfaces may shift, including occasional breaking changes as the API settles.
 
-Rook is a small, straightforward runtime that serves local LLMs, speech, and vision models through a single HTTP/gRPC API. Useful for offline voice assistants, on-device chat systems, autonomous agents, CLI tools, background services, and other AI applications that need a simplified abstraction layer over local models.
+Rook is a lightweight runtime that serves local AI models through a single HTTP/gRPC API. The focus is reliable local inference for the core capabilities most systems need: LLMs, STT, TTS, embeddings, vision, and NLU. Instead of supporting every possible backend, the goal is to keep the surface area small and consistent while the foundations feel solid.
+
+It’s intended for offline assistants, on-device chat systems, embedded agents, CLI tools, and services that benefit from a unified abstraction instead of juggling separate runtimes.
 
 ## Quick start
 
@@ -132,27 +134,15 @@ Working demos can be found in the [examples](examples) directory.
 | --------------------------------------------- | ------------------------------------ | ------- | ------- | --------------- |
 | [**Piper**](https://github.com/rhasspy/piper) | [`backends/piper`](./backends/piper) | MIT     | CPU     | 🟡 Experimental |
 
-## Roadmap
-
-Planned backends for future releases:
-
-| Type           | Backend                                                                  | License    | Description                                 | Status     |
-| -------------- | ------------------------------------------------------------------------ | ---------- | ------------------------------------------- | ---------- |
-| **STT**        | [Vosk](https://github.com/alphacep/vosk-api)                             | Apache 2.0 | Offline speech recognition                  | 🔴 Planned |
-| **NLU**        | [Rasa](https://github.com/RasaHQ/rasa)                                   | Apache 2.0 | Intent classification and entity extraction | 🔴 Planned |
-| **VAD**        | [Silero VAD](https://github.com/snakers4/silero-vad)                     | MIT        | Voice activity detection                    | 🔴 Planned |
-| **TTS**        | [Coqui TTS](https://github.com/coqui-ai/TTS)                             | MPL 2.0    | Neural text-to-speech                       | 🔴 Planned |
-| **Vision**     | [ONNX Runtime + OpenCV](https://github.com/microsoft/onnxruntime)        | MIT        | Image processing                            | 🔴 Planned |
-| **Vision**     | [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)           | AGPL-3.0   | Object detection                            | 🔴 Planned |
-| **Embeddings** | [sentence-transformers](https://github.com/UKPLab/sentence-transformers) | Apache 2.0 | Text embeddings                             | 🔴 Planned |
-| **Embeddings** | [nomic-embed-text](https://github.com/nomic-ai/nomic)                    | Apache 2.0 | Dense embeddings                            | 🔴 Planned |
-
 **Status legend:**
 
 - 🟢 Supported: tested, stable, and recommended for production.
 - 🟡 Experimental: functional but subject to changes, bugs, or limitations.
 - 🟠 Development: active integration with features still under construction.
 - 🔴 Planned: intended for future implementation (PRs welcome).
+
+> [!NOTE]
+> Additional backends (embeddings, vision, NLU, VAD, etc.) will be added as the API matures. The focus is on expanding support gradually, keeping the interface consistent and predictable.
 
 ## Local development
 
@@ -164,7 +154,7 @@ Planned backends for future releases:
 - [protoc](https://github.com/protocolbuffers/protobuf)
 
 ```bash
-git clone
+git clone https://github.com/ju4n97/rook
 cd rook
 
 task install

@@ -24,7 +24,7 @@ RUN apt-get update && \
 
 WORKDIR /build
 
-RUN curl -fsSL "https://github.com/ggerganov/whisper.cpp/archive/refs/tags/${WHISPER_VERSION}.tar.gz" | \
+RUN curl -fsSL "https://github.com/ggml-org/whisper.cpp/archive/refs/tags/${WHISPER_VERSION}.tar.gz" | \
     tar xz --strip-components=1
 
 RUN cmake -B build \

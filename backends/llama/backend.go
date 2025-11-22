@@ -1,4 +1,4 @@
-package llamacpp
+package llama
 
 import (
 	"bufio"
@@ -27,8 +27,8 @@ const (
 
 // Config contains configuration for the llama.cpp backend.
 type Config struct {
-	// BinPath is the path to the llama.cpp server binary.
-	BinPath string
+	// ServerBinPath is the path to the llama.cpp server binary.
+	ServerBinPath string
 
 	// Port is the HTTP port for the llama.cpp server.
 	Port int
@@ -40,8 +40,8 @@ type Config struct {
 // Backend implements backend.StreamingBackend for llama.cpp.
 type Backend struct {
 	serverManager *backend.ServerManager
+	serverBinPath string
 	client        *http.Client
-	binPath       string
 	port          int
 }
 
@@ -53,9 +53,9 @@ func NewBackend(cfg *Config, serverManager *backend.ServerManager) (*Backend, er
 	}
 
 	return &Backend{
-		binPath:       cfg.BinPath,
-		port:          cfg.Port,
 		serverManager: serverManager,
+		serverBinPath: cfg.ServerBinPath,
+		port:          cfg.Port,
 		client:        &http.Client{Timeout: timeout},
 	}, nil
 }
@@ -145,7 +145,7 @@ func (b *Backend) CompleteStream(ctx context.Context, req *rookv1.CompletionRequ
 func (b *Backend) ensureServerRunning(modelPath string) error {
 	return b.serverManager.StartServer(backend.ServerConfig{
 		Name:       backendName,
-		BinPath:    b.binPath,
+		BinPath:    b.serverBinPath,
 		Port:       b.port,
 		HealthPath: "/health",
 		Args: []string{

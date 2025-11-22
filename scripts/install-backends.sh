@@ -31,6 +31,7 @@ build_backend() {
     docker create --name "$container_name" "rook-backend:$name-$build_type"
     
     local output_dir="$BACKEND_ARTIFACTS_DIR/$name-$build_type"
+    rm -rf "$output_dir"
     mkdir -p "$output_dir"
     docker cp "$container_name:/." "$output_dir/"
     docker rm "$container_name"
@@ -40,15 +41,15 @@ build_backend() {
 }
 
 # llama.cpp
-build_backend "llama.cpp" "$BUILD_TYPE" "$BACKENDS_DIR/llamacpp/Dockerfile" \
+build_backend "llama" "$BUILD_TYPE" "$BACKENDS_DIR/llama/Dockerfile" \
     --build-arg BUILD_TYPE="$BUILD_TYPE"
 
 # whisper.cpp
-build_backend "whisper.cpp" "$BUILD_TYPE" "$BACKENDS_DIR/whispercpp/Dockerfile" \
+build_backend "whisper" "$BUILD_TYPE" "$BACKENDS_DIR/whisper/Dockerfile" \
     --build-arg BUILD_TYPE="$BUILD_TYPE"
 
-# piper (CPU only)
-build_backend "piper" "cpu" "$BACKENDS_DIR/piper/Dockerfile" \
-    --build-arg PIPER_VERSION="2023.11.14-2"
+# piper
+build_backend "piper" "$BUILD_TYPE" "$BACKENDS_DIR/piper/Dockerfile" \
+    --build-arg BUILD_TYPE="$BUILD_TYPE"
 
 echo "[✓] All backends installed successfully."

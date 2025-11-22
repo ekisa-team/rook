@@ -1,0 +1,13 @@
+[project]
+name = "rook-server-piper"
+version = "0.1.0"
+description = "Piper backend server for rook"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.121.3",
+    "onnxruntime-gpu>=1.23.2",
+    "piper-tts>=1.3.0",
+    "structlog>=25.5.0",
+    "uvicorn>=0.38.0",
+]

@@ -1,3 +1,6 @@
+# =========================
+# Golang
+# =========================
 # Binaries for programs and plugins
 *.exe
 *.exe~
@@ -22,19 +25,87 @@ profile.cov
 go.work
 go.work.sum
 
-# env file
+# protocol buffers
+# *.pb.go
+
+# =========================
+# Python
+# =========================
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments (common names)
+venv/
+.venv/
+env/
+.env/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.pytest_cache/
+
+# Type checking
+.mypy_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# =========================
+# JavaScript / Node.js
+# =========================
+# Dependencies
+node_modules/
+.npm/
+
+# Production / Build artifacts (Common for JS builds)
+# Note: 'dist' and 'build' are also listed in Python section above; 
+# they apply here too.
+.next/
+.nuxt/
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# =========================
+# General / OS / IDE
+# =========================
+# Env files (Secrets - DO NOT COMMIT)
 .env
+.env.local
+.env.*.local
 
 # Editor/IDE
 .idea/
 .vscode/
-
-# protocol buffers
-# *.pb.go
+*.swp
+*.swo
 
 # OS files
 .DS_Store
 Thumbs.db
+.AppleDouble
+.LSOverride
 
 # Logs and temporary files
 *.log
@@ -45,6 +116,10 @@ tmp/
 # Debug
 __debug_bin*
 
+# =========================
 # Project-specific
+# =========================
+
+# Custom project files
 .rook
 rook.dev.yaml

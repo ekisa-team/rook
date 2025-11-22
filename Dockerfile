@@ -51,6 +51,6 @@ ENTRYPOINT ["/bin/sh", "-c"]
 CMD ["rook \
     --config /home/rook/config/rook.yaml \
     --schema /opt/rook/jsonschema/rook.v1.schema.json \
-    --llama-bin /opt/rook/backends/llama-${BUILD_TYPE}/llama-server \
-    --whisper-bin /opt/rook/backends/whisper-${BUILD_TYPE}/whisper-server \
-    --piper-bin /opt/rook/backends/piper-cpu/piper"]
+    --llama-server-bin /opt/rook/backends/llama-${BUILD_TYPE}/llama-server \
+    --whisper-server-bin /opt/rook/backends/whisper-${BUILD_TYPE}/whisper-server \
+    --piper-server-bin /opt/rook/backends/piper-cpu/piper-server"]
